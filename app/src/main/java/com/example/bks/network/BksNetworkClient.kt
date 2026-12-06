@@ -12,6 +12,7 @@ import java.util.concurrent.TimeUnit
 
 object BksNetworkClient {
 
+    const val PRODUCTION_BASE_URL = "https://bks-02dc.onrender.com/"
     private const val EMULATOR_HOST = "10.0.2.2"
     private const val USB_LOCAL_HOST = "127.0.0.1"
     private const val LAN_WIFI_HOST = "192.168.29.40"
@@ -40,9 +41,11 @@ object BksNetworkClient {
     }
 
     fun resolveDefaultBaseUrl(context: Context): String {
-        SessionPreferences.getBaseUrl(context)?.let { return it }
-        val host = if (isEmulator()) EMULATOR_HOST else USB_LOCAL_HOST
-        return "http://$host:$BACKEND_PORT/"
+        val customUrl = SessionPreferences.getBaseUrl(context)
+        if (!customUrl.isNullOrBlank() && customUrl.startsWith("https://")) {
+            return customUrl
+        }
+        return PRODUCTION_BASE_URL
     }
 
     @Volatile
@@ -68,12 +71,15 @@ object BksNetworkClient {
             chain.proceed(requestBuilder.build())
         }
 
-        // Try candidate local/emulator/LAN hosts seamlessly if the primary host is unreachable.
+        // Try local/emulator/LAN fallback hosts only when explicitly running against local HTTP dev server.
         val multiHostFallbackInterceptor = Interceptor { chain ->
             val originalRequest = chain.request()
             try {
                 chain.proceed(originalRequest)
             } catch (primaryError: IOException) {
+                if (originalRequest.url.isHttps) {
+                    throw primaryError
+                }
                 val primaryHost = originalRequest.url.host
                 val fallbacks = listOf(EMULATOR_HOST, USB_LOCAL_HOST, LAN_WIFI_HOST)
                     .filter { it != primaryHost }
@@ -104,9 +110,9 @@ object BksNetworkClient {
             .addInterceptor(authInterceptor)
             .addInterceptor(multiHostFallbackInterceptor)
             .addInterceptor(loggingInterceptor)
-            .connectTimeout(3, TimeUnit.SECONDS)
-            .readTimeout(10, TimeUnit.SECONDS)
-            .writeTimeout(10, TimeUnit.SECONDS)
+            .connectTimeout(45, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
             .build()
 
         val service = Retrofit.Builder()

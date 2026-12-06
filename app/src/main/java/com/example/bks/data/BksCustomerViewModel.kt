@@ -153,7 +153,11 @@ class BksCustomerViewModel(application: Application) : AndroidViewModel(applicat
                 val mappedAddresses = bootstrap.savedAddresses.map { it.toDomain() }
 
                 val hasToken = SessionPreferences.getToken(getApplication()) != null
-                val fullOrders = if (hasToken && bootstrap.customer != null) {
+                if (hasToken && bootstrap.customer == null) {
+                    SessionPreferences.clearToken(getApplication())
+                }
+                val validSession = hasToken && bootstrap.customer != null
+                val fullOrders = if (validSession) {
                     runCatching { api.getOrders("ALL").orders.map { it.toDomain() } }
                         .getOrElse { bootstrap.recentOrders.map { it.toDomain() } }
                 } else {
