@@ -1,0 +1,407 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ServiceType {
+  BIKE_DELIVERY
+  AUTO_DELIVERY
+  EXPRESS_DELIVERY
+  MINI_TRUCK
+  GROCERY_DELIVERY
+  FOOD_DELIVERY
+  BUSINESS_DELIVERY
+}
+
+enum OrderStatus {
+  BOOKING_CONFIRMED
+  RIDER_ASSIGNED
+  RIDER_REACHED_PICKUP
+  PARCEL_PICKED_UP
+  IN_TRANSIT
+  NEAR_DESTINATION
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  CARD
+  WALLET
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum WalletTxnType {
+  CREDIT
+  DEBIT
+  REFUND
+  CASHBACK
+}
+
+enum SenderRole {
+  CUSTOMER
+  RIDER
+  SYSTEM
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+model User {
+  id                       String   @id @default(uuid())
+  customerCode             String   @unique @map("customer_code")
+  name                     String
+  phone                    String   @unique
+  email                    String   @default("")
+  passwordHash             String?  @map("password_hash")
+  homeCity                 String   @default("Jamshedpur, Jharkhand") @map("home_city")
+  defaultArea              String   @default("Bistupur") @map("default_area")
+  memberSince              String   @default("Dec 2026") @map("member_since")
+  pushNotificationsEnabled Boolean  @default(true) @map("push_notifications_enabled")
+  fcmToken                 String?  @map("fcm_token")
+  isActive                 Boolean  @default(true) @map("is_active")
+  createdAt                DateTime @default(now()) @map("created_at")
+  updatedAt                DateTime @updatedAt @map("updated_at")
+
+  addresses         Address[]
+  orders            Order[]
+  notifications     Notification[]
+  wallet            Wallet?
+  couponRedemptions CouponRedemption[]
+  supportTickets    SupportTicket[]
+
+  @@index([email])
+  @@map("users")
+}
+
+model OtpSession {
+  id         String   @id @default(uuid())
+  email      String   @default("")
+  phone      String   @default("")
+  otpCode    String   @map("otp_code")
+  expiresAt  DateTime @map("expires_at")
+  isVerified Boolean  @default(false) @map("is_verified")
+  attempts   Int      @default(0)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([email, createdAt])
+  @@index([phone, createdAt])
+  @@map("otp_sessions")
+}
+
+model Address {
+  id                String   @id @default(uuid())
+  userId            String?  @map("user_id")
+  label             String
+  areaName          String   @map("area_name")
+  fullAddress       String   @map("full_address")
+  city              String   @default("Jamshedpur, Jharkhand")
+  landmark          String   @default("")
+  mapX              Float    @default(0.5) @map("map_x")
+  mapY              Float    @default(0.5) @map("map_y")
+  lat               Float?
+  lng               Float?
+  isCurrentLocation Boolean  @default(false) @map("is_current_location")
+  isCityHub         Boolean  @default(false) @map("is_city_hub")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+model Service {
+  id         String      @id
+  type       ServiceType @unique
+  title      String
+  shortTitle String      @map("short_title")
+  subtitle   String
+  isBookable Boolean     @default(true) @map("is_bookable")
+  badgeText  String      @map("badge_text")
+  etaHint    String      @map("eta_hint")
+  rateHint   String      @map("rate_hint")
+  sortOrder  Int         @default(0) @map("sort_order")
+
+  orders       Order[]
+  promoBanners PromoBanner[]
+  pricingRules PricingRule[]
+
+  @@map("services")
+}
+
+model PricingRule {
+  id          String      @id
+  serviceType ServiceType @map("service_type")
+  label       String
+  minWeightKg Float       @default(0) @map("min_weight_kg")
+  maxWeightKg Float       @default(100) @map("max_weight_kg")
+  baseFare    Int         @default(0) @map("base_fare")
+  ratePerKm   Int         @map("rate_per_km")
+  minFare     Int         @default(20) @map("min_fare")
+  isActive    Boolean     @default(true) @map("is_active")
+
+  service Service @relation(fields: [serviceType], references: [type], onDelete: Cascade)
+
+  @@index([serviceType, isActive])
+  @@map("pricing_rules")
+}
+
+model PromoBanner {
+  id            String      @id
+  badge         String
+  title         String
+  subtitle      String
+  ctaText       String      @map("cta_text")
+  targetService ServiceType @map("target_service")
+  isActive      Boolean     @default(true) @map("is_active")
+
+  service Service @relation(fields: [targetService], references: [type])
+
+  @@map("promo_banners")
+}
+
+model Coupon {
+  id             String    @id
+  code           String    @unique
+  title          String
+  description    String
+  discountAmount Int       @default(0) @map("discount_amount")
+  minOrderAmount Int       @default(0) @map("min_order_amount")
+  maxUsesPerUser Int       @default(1) @map("max_uses_per_user")
+  validUntil     String    @map("valid_until")
+  expiresAt      DateTime? @map("expires_at")
+  isActive       Boolean   @default(true) @map("is_active")
+
+  orders      Order[]
+  redemptions CouponRedemption[]
+
+  @@map("coupons")
+}
+
+model CouponRedemption {
+  id              String   @id @default(uuid())
+  couponId        String   @map("coupon_id")
+  userId          String   @map("user_id")
+  orderId         String   @unique @map("order_id")
+  discountApplied Int      @map("discount_applied")
+  redeemedAt      DateTime @default(now()) @map("redeemed_at")
+
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order  Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([couponId, userId])
+  @@map("coupon_redemptions")
+}
+
+model Rider {
+  id          String      @id @default(uuid())
+  name        String
+  phone       String      @unique
+  vehicleInfo String      @map("vehicle_info")
+  serviceType ServiceType @map("service_type")
+  kycNumber   String?     @map("kyc_number")
+  isVerified  Boolean     @default(true) @map("is_verified")
+  isAvailable Boolean     @default(true) @map("is_available")
+  currentLat  Float?      @map("current_lat")
+  currentLng  Float?      @map("current_lng")
+  rating      Float       @default(4.9)
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @default(now()) @updatedAt @map("updated_at")
+
+  orders       Order[]
+  locationLogs RiderLocationLog[]
+
+  @@map("riders")
+}
+
+model RiderLocationLog {
+  id         String   @id @default(uuid())
+  riderId    String   @map("rider_id")
+  orderId    String?  @map("order_id")
+  lat        Float
+  lng        Float
+  heading    Float?
+  speedKmh   Float?   @map("speed_kmh")
+  recordedAt DateTime @default(now()) @map("recorded_at")
+
+  rider Rider  @relation(fields: [riderId], references: [id], onDelete: Cascade)
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([riderId, recordedAt])
+  @@index([orderId, recordedAt])
+  @@map("rider_location_logs")
+}
+
+model Order {
+  id                String        @id @default(uuid())
+  orderCode         String        @unique @map("order_code")
+  userId            String        @map("user_id")
+  riderId           String?       @map("rider_id")
+  couponId          String?       @map("coupon_id")
+  serviceType       ServiceType   @map("service_type")
+  serviceTitle      String        @map("service_title")
+  pickupArea         String        @map("pickup_area")
+  pickupFullAddress  String        @map("pickup_full_address")
+  pickupLat          Float?        @map("pickup_lat")
+  pickupLng          Float?        @map("pickup_lng")
+  dropArea           String        @map("drop_area")
+  dropFullAddress    String        @map("drop_full_address")
+  dropLat            Float?        @map("drop_lat")
+  dropLng            Float?        @map("drop_lng")
+  parcelSummary      String        @map("parcel_summary")
+  parcelPhotos       String?       @map("parcel_photos")
+  deliveryPin        String?       @map("delivery_pin")
+  weightKg           Float         @map("weight_kg")
+  distanceKm        Float         @map("distance_km")
+  ratePerKm         Int           @default(0) @map("rate_per_km")
+  discountAmount     Int           @default(0) @map("discount_amount")
+  fareAmount         Int           @map("fare_amount")
+  walletUsed         Int           @default(0) @map("wallet_used")
+  riderPayableAmount Int           @default(0) @map("rider_payable_amount")
+  fareDisplayText    String?       @map("fare_display_text")
+  paymentMethod     PaymentMethod @map("payment_method")
+  paymentStatus     PaymentStatus @default(PENDING) @map("payment_status")
+  status            OrderStatus   @default(BOOKING_CONFIRMED)
+  etaLabel          String        @default("Calculating ETA") @map("eta_label")
+  cancellationNote  String?       @map("cancellation_note")
+  customerRating    Int?          @map("customer_rating")
+  customerReview    String?       @map("customer_review")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  user              User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rider             Rider?               @relation(fields: [riderId], references: [id], onDelete: SetNull)
+  coupon            Coupon?              @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  service           Service              @relation(fields: [serviceType], references: [type])
+  statusLogs        OrderStatusLog[]
+  payments          PaymentTransaction[]
+  couponRedemption  CouponRedemption?
+  messages          OrderMessage[]
+  riderLocationLogs RiderLocationLog[]
+  supportTickets    SupportTicket[]
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@map("orders")
+}
+
+model OrderStatusLog {
+  id         String      @id @default(uuid())
+  orderId    String      @map("order_id")
+  status     OrderStatus
+  note       String      @default("")
+  recordedAt DateTime    @default(now()) @map("recorded_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, recordedAt])
+  @@map("order_status_logs")
+}
+
+model PaymentTransaction {
+  id             String        @id @default(uuid())
+  orderId        String        @map("order_id")
+  paymentMethod  PaymentMethod @map("payment_method")
+  status         PaymentStatus @default(PENDING)
+  amount         Int
+  gatewayName    String?       @map("gateway_name")
+  gatewayOrderId String?       @map("gateway_order_id")
+  gatewayTxnId   String?       @unique @map("gateway_txn_id")
+  paidAt         DateTime?     @map("paid_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+model Wallet {
+  id        String   @id @default(uuid())
+  userId    String   @unique @map("user_id")
+  balance   Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions WalletTransaction[]
+
+  @@map("wallets")
+}
+
+model WalletTransaction {
+  id           String        @id @default(uuid())
+  walletId     String        @map("wallet_id")
+  orderId      String?       @map("order_id")
+  type         WalletTxnType
+  amount       Int
+  balanceAfter Int           @map("balance_after")
+  description  String
+  createdAt    DateTime      @default(now()) @map("created_at")
+
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@index([walletId, createdAt])
+  @@map("wallet_transactions")
+}
+
+model OrderMessage {
+  id         String     @id @default(uuid())
+  orderId    String     @map("order_id")
+  senderRole SenderRole @map("sender_role")
+  message    String
+  isRead     Boolean    @default(false) @map("is_read")
+  createdAt  DateTime   @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+  @@map("order_messages")
+}
+
+model SupportTicket {
+  id        String       @id @default(uuid())
+  userId    String       @map("user_id")
+  orderId   String?      @map("order_id")
+  subject   String
+  message   String
+  status    TicketStatus @default(OPEN)
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@map("support_tickets")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  title     String
+  message   String
+  isUnread  Boolean  @default(true) @map("is_unread")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("notifications")
+}

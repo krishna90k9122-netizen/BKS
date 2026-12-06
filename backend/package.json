@@ -1,0 +1,29 @@
+{
+  "name": "bks-backend",
+  "version": "1.0.0",
+  "description": "Backend API and PostgreSQL Prisma database for BKS Delivery App",
+  "main": "src/server.js",
+  "scripts": {
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "prisma db seed",
+    "db:studio": "prisma studio",
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.6.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.2.0",
+    "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^6.10.1"
+  },
+  "devDependencies": {
+    "prisma": "^6.6.0"
+  }
+}
