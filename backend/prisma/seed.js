@@ -481,8 +481,9 @@ async function main() {
       pickupArea: "Sonari, Jamshedpur",
       pickupFullAddress: "Airport Road, Khutadih, Sonari, Jamshedpur",
       dropArea: "Bistupur, Jamshedpur",
-      dropFullAddres
-      
+      dropFullAddress: "Regal Square, Main Road, Bistupur, Jamshedpur",
+      parcelSummary: "Electronics Box (2.5 kg)",
+      weightKg: 2.5,
       distanceKm: 6.0,
       ratePerKm: 14,
       discountAmount: 0,
