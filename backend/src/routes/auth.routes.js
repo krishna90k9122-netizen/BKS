@@ -2,7 +2,7 @@ const express = require("express");
 const prisma = require("../lib/prisma");
 const { signAuthToken, requireAuth } = require("../middleware/auth");
 const { normalizePhone } = require("../utils/pricing");
-const { sendEmailOtp } = require("../utils/mailer");
+const { sendEmailOtp, isEmailTransportConfigured } = require("../utils/mailer");
 const {
   sanitizeUser,
   hashPassword,
@@ -45,11 +45,11 @@ router.post("/send-otp", async (req, res, next) => {
       }
       phone = normalizePhone(phoneCheck.digits);
     }
-    const smtpConfigured = Boolean((process.env.SMTP_USER || "").trim() && (process.env.SMTP_PASS || "").trim());
+    const emailTransportReady = isEmailTransportConfigured();
     const demoMode = isDemoOtpEnabled();
 
-    // Generate a random 4-digit OTP whenever real SMTP is configured or non-demo; keep 1234 accepted in demo mode
-    const otpCode = smtpConfigured
+    // Generate a random 4-digit OTP whenever real email delivery is configured or non-demo; keep 1234 accepted in demo mode
+    const otpCode = emailTransportReady
       ? String(Math.floor(1000 + Math.random() * 9000))
       : demoMode
         ? "1234"
@@ -67,18 +67,28 @@ router.post("/send-otp", async (req, res, next) => {
     });
 
     let emailSent = false;
+    let mailErrorReason = null;
     if (email) {
       try {
         const mailResult = await sendEmailOtp(email, otpCode);
         emailSent = mailResult.sent;
+        mailErrorReason = mailResult.reason || null;
         if (mailResult.sent) {
-          console.log(`[BKS EMAIL OTP SENT] ${email} -> ${otpCode}`);
+          console.log(`[BKS EMAIL OTP SENT via ${mailResult.provider || "email"}] ${email} -> ${otpCode}`);
         } else {
           console.log(`[BKS EMAIL OTP DEV] ${email} -> ${otpCode} (${mailResult.reason})`);
         }
       } catch (mailErr) {
+        mailErrorReason = mailErr.message;
         console.error("[BKS EMAIL OTP ERROR]", mailErr.message);
       }
+    }
+
+    if (email && !emailSent && !demoMode) {
+      return res.status(503).json({
+        error: "Unable to send OTP email from server right now. Configure BREVO_API_KEY (HTTPS) on Render free tier.",
+        details: mailErrorReason,
+      });
     }
 
     const response = {
@@ -121,9 +131,9 @@ router.post("/verify-otp", async (req, res, next) => {
       orderBy: { createdAt: "desc" },
     });
 
-    const smtpConfigured = Boolean((process.env.SMTP_USER || "").trim() && (process.env.SMTP_PASS || "").trim());
+    const emailTransportReady = isEmailTransportConfigured();
     const demoMode = isDemoOtpEnabled();
-    const allowDemoFourDigit = demoMode && !smtpConfigured && /^\d{4}$/.test(otp);
+    const allowDemoFourDigit = demoMode && !emailTransportReady && /^\d{4}$/.test(otp);
 
     if (session && session.attempts >= 5 && !allowDemoFourDigit) {
       return res.status(429).json({ error: "Too many invalid OTP attempts. Request a new OTP." });
