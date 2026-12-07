@@ -110,9 +110,9 @@ object BksNetworkClient {
             .addInterceptor(authInterceptor)
             .addInterceptor(multiHostFallbackInterceptor)
             .addInterceptor(loggingInterceptor)
-            .connectTimeout(45, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .writeTimeout(60, TimeUnit.SECONDS)
+            .connectTimeout(65, TimeUnit.SECONDS)
+            .readTimeout(75, TimeUnit.SECONDS)
+            .writeTimeout(75, TimeUnit.SECONDS)
             .build()
 
         val service = Retrofit.Builder()

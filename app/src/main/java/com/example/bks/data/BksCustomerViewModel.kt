@@ -146,7 +146,12 @@ class BksCustomerViewModel(application: Application) : AndroidViewModel(applicat
     fun refreshHomeFromBackend() {
         viewModelScope.launch {
             try {
-                val bootstrap = api.getHomeBootstrap()
+                val bootstrap = try {
+                    api.getHomeBootstrap()
+                } catch (_: IOException) {
+                    delay(2500)
+                    api.getHomeBootstrap()
+                }
                 val mappedServices = bootstrap.services.map { it.toDomain() }
                 val mappedBanners = bootstrap.promoBanners.map { it.toDomain() }
                 val mappedOffers = bootstrap.offers.map { it.toDomain() }
