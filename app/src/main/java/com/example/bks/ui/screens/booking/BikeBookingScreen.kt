@@ -29,8 +29,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -100,8 +98,8 @@ fun BikeBookingScreen(
             }
         )
     }
-    var recipientName by remember { mutableStateOf("Ankit Kumar") }
-    var recipientPhone by remember { mutableStateOf("+91 98350 77412") }
+    var recipientName by remember { mutableStateOf("") }
+    var recipientPhone by remember { mutableStateOf("") }
     var dropInstructions by remember { mutableStateOf("") }
 
     // Step C: Parcel Details (pre-populated from Home Select Parcel)
@@ -286,7 +284,7 @@ fun BikeBookingScreen(
                                 label = "Contact Phone *",
                                 value = pickupContactPhone,
                                 onValueChange = { pickupContactPhone = it },
-                                placeholder = "+91 98351 XXXXX",
+                                placeholder = "Enter 10-digit mobile number",
                                 keyboardType = KeyboardType.Phone
                             )
                             Spacer(modifier = Modifier.height(12.dp))
@@ -362,7 +360,7 @@ fun BikeBookingScreen(
                                 label = "Recipient Phone *",
                                 value = recipientPhone,
                                 onValueChange = { recipientPhone = it },
-                                placeholder = "+91 98350 XXXXX",
+                                placeholder = "Enter 10-digit mobile number",
                                 keyboardType = KeyboardType.Phone
                             )
                             Spacer(modifier = Modifier.height(12.dp))
@@ -461,12 +459,21 @@ fun BikeBookingScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                listOf("5", "10", "20", "30", "40", "50", "60").forEach { preset ->
-                                    val selected = weightText == preset
+                                listOf(
+                                    Triple("0–5 KG", "5", 0.0..5.0),
+                                    Triple("5–10 KG", "10", 5.0001..10.0),
+                                    Triple("10–15 KG", "15", 10.0001..15.0),
+                                    Triple("15–20 KG", "20", 15.0001..20.0),
+                                    Triple("20–30 KG", "30", 20.0001..30.0),
+                                    Triple("30–40 KG", "40", 30.0001..40.0),
+                                    Triple("40–50 KG", "50", 40.0001..50.0),
+                                    Triple("50–60 KG", "60", 50.0001..60.0)
+                                ).forEach { (label, presetValue, range) ->
+                                    val selected = parsedWeightKg > 0.0 && parsedWeightKg in range
                                     Surface(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(10.dp))
-                                            .clickable { weightText = preset },
+                                            .clickable { weightText = presetValue },
                                         shape = RoundedCornerShape(10.dp),
                                         color = if (selected) colors.gold else colors.background,
                                         border = BorderStroke(
@@ -475,7 +482,7 @@ fun BikeBookingScreen(
                                         )
                                     ) {
                                         Text(
-                                            text = "$preset kg",
+                                            text = label,
                                             style = MaterialTheme.typography.labelMedium,
                                             color = if (selected) colors.onGold else colors.textPrimary,
                                             modifier = Modifier.padding(
@@ -594,24 +601,6 @@ fun BikeBookingScreen(
                                 label = "Route Distance",
                                 value = "${String.format(Locale.US, "%.1f", routeDistanceKm)} km",
                                 highlightValue = true
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Adjust route distance (${String.format(Locale.US, "%.1f", routeDistanceKm)} km)",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.textMuted
-                            )
-                            Slider(
-                                value = routeDistanceKm.toFloat(),
-                                onValueChange = { raw ->
-                                    routeDistanceKm = ((raw * 2f).roundToInt() / 2.0).coerceAtLeast(1.0)
-                                },
-                                valueRange = 1f..25f,
-                                colors = SliderDefaults.colors(
-                                    thumbColor = colors.gold,
-                                    activeTrackColor = colors.gold,
-                                    inactiveTrackColor = colors.surfaceElevated
-                                )
                             )
                         }
                     }

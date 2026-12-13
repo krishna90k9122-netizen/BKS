@@ -49,10 +49,15 @@ router.get("/home", optionalAuth, async (req, res, next) => {
       notifications = userNotifs;
     }
 
+    const visibleServices = services.filter((s) => s.type !== "EXPRESS_DELIVERY");
+    const visibleBanners = promoBanners.filter(
+      (b) => b.targetService !== "EXPRESS_DELIVERY"
+    );
+
     return res.json({
       customer,
-      services,
-      promoBanners,
+      services: visibleServices,
+      promoBanners: visibleBanners,
       offers: coupons,
       savedAddresses,
       activeOrder,
@@ -67,7 +72,10 @@ router.get("/home", optionalAuth, async (req, res, next) => {
 // GET /api/services
 router.get("/services", async (_req, res, next) => {
   try {
-    const services = await prisma.service.findMany({ orderBy: { sortOrder: "asc" } });
+    const services = await prisma.service.findMany({
+      where: { type: { not: "EXPRESS_DELIVERY" } },
+      orderBy: { sortOrder: "asc" },
+    });
     return res.json({ services });
   } catch (err) {
     return next(err);
@@ -79,7 +87,9 @@ router.get("/offers", async (_req, res, next) => {
   try {
     const [offers, promoBanners] = await Promise.all([
       prisma.coupon.findMany({ where: { isActive: true } }),
-      prisma.promoBanner.findMany({ where: { isActive: true } }),
+      prisma.promoBanner.findMany({
+        where: { isActive: true, targetService: { not: "EXPRESS_DELIVERY" } },
+      }),
     ]);
     return res.json({ offers, promoBanners });
   } catch (err) {

@@ -23,7 +23,6 @@ import com.example.bks.ui.screens.booking.AutoBookingScreen
 import com.example.bks.ui.screens.booking.BikeBookingScreen
 import com.example.bks.ui.screens.booking.BookingConfirmationScreen
 import com.example.bks.ui.screens.booking.BookingEntryPlaceholderScreen
-import com.example.bks.ui.screens.booking.ExpressBookingScreen
 import com.example.bks.ui.screens.booking.OrderConfirmedScreen
 import com.example.bks.ui.screens.home.AllServicesScreen
 import com.example.bks.ui.screens.home.HomeScreen
@@ -360,9 +359,6 @@ fun CustomerNavGraph(
             ProfileScreen(
                 uiState = uiState,
                 onUpdateProfile = viewModel::updateProfileDetails,
-                onOpenAddresses = {
-                    navController.navigate(CustomerRoutes.locationPicker(fromHome = true))
-                },
                 onOpenOrders = {
                     navigateToBottomTab(CustomerBottomTab.ORDERS)
                 },
@@ -402,12 +398,6 @@ fun CustomerNavGraph(
                 )
 
                 ServiceType.AUTO_DELIVERY -> AutoBookingScreen(
-                    uiState = uiState,
-                    onBackClick = { navController.popBackStack() },
-                    onProceedToConfirmation = goToConfirmation
-                )
-
-                ServiceType.EXPRESS_DELIVERY -> ExpressBookingScreen(
                     uiState = uiState,
                     onBackClick = { navController.popBackStack() },
                     onProceedToConfirmation = goToConfirmation

@@ -24,13 +24,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -78,7 +76,6 @@ fun LocationSelectionScreen(
 ) {
     val colors = BksTheme.colors
     val context = LocalContext.current
-    var showAddDialog by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -98,23 +95,7 @@ fun LocationSelectionScreen(
         BksTopBar(
             title = title,
             subtitle = selectedLocation.city,
-            onBackClick = if (showBackButton) onBackClick else null,
-            actions = {
-                TextButton(onClick = { showAddDialog = true }) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = null,
-                        tint = colors.goldAccentText,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "Add",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.goldAccentText
-                    )
-                }
-            }
+            onBackClick = if (showBackButton) onBackClick else null
         )
 
         LazyColumn(
@@ -300,7 +281,7 @@ fun LocationSelectionScreen(
 
             item {
                 Text(
-                    text = "Saved & Jamshedpur Locations",
+                    text = "Popular Locations",
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.textPrimary
                 )
@@ -310,7 +291,7 @@ fun LocationSelectionScreen(
                 item {
                     BksSurfaceCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = "No matching area found for \"$searchQuery\". Tap + Add to save a custom address.",
+                            text = "No matching area found for \"$searchQuery\".",
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.textSecondary
                         )
@@ -417,78 +398,4 @@ fun LocationSelectionScreen(
             }
         }
     }
-
-    if (showAddDialog) {
-        AddAddressDialog(
-            onDismiss = { showAddDialog = false },
-            onSave = { label, area, full, landmark ->
-                onAddCustomAddress(label, area, full, landmark)
-                showAddDialog = false
-            }
-        )
-    }
-}
-
-@Composable
-fun AddAddressDialog(
-    onDismiss: () -> Unit,
-    onSave: (label: String, areaName: String, fullAddress: String, landmark: String) -> Unit
-) {
-    val colors = BksTheme.colors
-    var label by remember { mutableStateOf("Home") }
-    var area by remember { mutableStateOf("") }
-    var fullAddress by remember { mutableStateOf("") }
-    var landmark by remember { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = colors.surface,
-        titleContentColor = colors.textPrimary,
-        textContentColor = colors.textSecondary,
-        title = { Text("Save New Address") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = label,
-                    onValueChange = { label = it },
-                    label = { Text("Label (Home, Work, Shop)") },
-                    singleLine = true
-                )
-                OutlinedTextField(
-                    value = area,
-                    onValueChange = { area = it },
-                    label = { Text("Area (e.g. Baridih)") },
-                    singleLine = true
-                )
-                OutlinedTextField(
-                    value = fullAddress,
-                    onValueChange = { fullAddress = it },
-                    label = { Text("House / Street / Colony") },
-                    maxLines = 2
-                )
-                OutlinedTextField(
-                    value = landmark,
-                    onValueChange = { landmark = it },
-                    label = { Text("Landmark (Optional)") },
-                    singleLine = true
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    if (area.isNotBlank() || fullAddress.isNotBlank()) {
-                        onSave(label, area, fullAddress, landmark)
-                    }
-                }
-            ) {
-                Text("Save", color = colors.goldAccentText)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = colors.textSecondary)
-            }
-        }
-    )
 }

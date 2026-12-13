@@ -36,7 +36,6 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.LocalOffer
-import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Security
@@ -86,14 +85,14 @@ import com.example.bks.utils.InputValidation
 fun ProfileScreen(
     uiState: CustomerUiState,
     onUpdateProfile: (name: String, phone: String, email: String, onResult: (Boolean, String) -> Unit) -> Unit,
-    onOpenAddresses: () -> Unit,
     onOpenOrders: () -> Unit,
     onTogglePushNotifications: (Boolean) -> Unit,
     onSelectThemeMode: (BksThemeMode) -> Unit,
     onSubmitSupportTicket: (subject: String, message: String, orderCode: String?, onResult: (Boolean, String) -> Unit) -> Unit = { _, _, _, cb -> cb(true, "") },
     onLogout: () -> Unit,
     onBottomTabSelected: (CustomerBottomTab) -> Unit
-) {
+)
+   {
     val colors = BksTheme.colors
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
@@ -228,12 +227,6 @@ fun ProfileScreen(
                         highlight = true,
                         modifier = Modifier.weight(1f),
                         onClick = { showWalletDialog = true }
-                    )
-                    ProfileStatTile(
-                        value = "${uiState.savedAddresses.size}",
-                        label = "Saved Places",
-                        modifier = Modifier.weight(1f),
-                        onClick = onOpenAddresses
                     )
                 }
             }
@@ -437,12 +430,6 @@ fun ProfileScreen(
             item {
                 BksSurfaceCard(modifier = Modifier.fillMaxWidth()) {
                     ProfileMenuItem(
-                        icon = Icons.Rounded.LocationOn,
-                        title = "Saved Addresses",
-                        subtitle = "${uiState.savedAddresses.size} pickup & drop places saved",
-                        onClick = onOpenAddresses
-                    )
-                    ProfileMenuItem(
                         icon = Icons.Rounded.Payments,
                         title = "Rider Billing & Settlement",
                         subtitle = "Direct Book Now • Pay remaining bill in Rider App",
@@ -626,7 +613,6 @@ fun ProfileScreen(
                     RateCardRow("Bike Parcel (≤ 20 kg)", "₹14 / km • Min ₹20")
                     RateCardRow("Bike Heavy (21 – 40 kg)", "₹50 / km • Min ₹50")
                     RateCardRow("3-Wheeler Cargo Auto", "₹60 base + ₹32 / km")
-                    RateCardRow("Priority Express", "₹45 base + ₹24 / km")
                     HorizontalDivider(color = colors.border)
                     Text(
                         text = "Your BKS Wallet Bonus deducts automatically from the calculated bill. Remaining balance is paid directly to the rider via the Rider App.",
@@ -695,7 +681,7 @@ fun ProfileScreen(
                         color = colors.textPrimary
                     )
                     Text(
-                        text = "• Data Privacy: Your email, phone number, and saved addresses are stored securely in BKS servers solely for delivery coordination.",
+                        text = "• Data Privacy: Your email, phone number, and pickup/drop details are stored securely in BKS servers solely for delivery coordination.",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textPrimary
                     )

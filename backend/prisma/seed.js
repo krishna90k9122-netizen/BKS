@@ -13,7 +13,7 @@ const prisma = new PrismaClient();
 async function main() {
   console.log("Seeding complete BKS Jamshedpur production database...");
 
-  // 1. Delivery Services (3 bookable + 4 coming soon)
+  // 1. Delivery Services (2 bookable + 4 coming soon)
   const services = [
     {
       id: "srv_bike",
@@ -38,18 +38,6 @@ async function main() {
       etaHint: "20–35 mins",
       rateHint: "Route based",
       sortOrder: 2,
-    },
-    {
-      id: "srv_express",
-      type: ServiceType.EXPRESS_DELIVERY,
-      title: "Express Delivery",
-      shortTitle: "Express",
-      subtitle: "Priority urgent parcel drop across Jamshedpur",
-      isBookable: true,
-      badgeText: "PRIORITY",
-      etaHint: "Fastest",
-      rateHint: "Fast & Urgent",
-      sortOrder: 3,
     },
     {
       id: "srv_mini_truck",
@@ -155,17 +143,6 @@ async function main() {
       minFare: 120,
       isActive: true,
     },
-    {
-      id: "rule_express_std",
-      serviceType: ServiceType.EXPRESS_DELIVERY,
-      label: "Express Priority",
-      minWeightKg: 0,
-      maxWeightKg: 40,
-      baseFare: 45,
-      ratePerKm: 24,
-      minFare: 95,
-      isActive: true,
-    },
   ];
 
   for (const r of pricingRules) {
@@ -194,14 +171,6 @@ async function main() {
       ctaText: "Book Auto Delivery",
       targetService: ServiceType.AUTO_DELIVERY,
     },
-    {
-      id: "promo_3",
-      badge: "PRIORITY LANE",
-      title: "Urgent Documents or Parcels?",
-      subtitle: "Choose Express Delivery for dedicated point-to-point priority dispatch.",
-      ctaText: "Book Express",
-      targetService: ServiceType.EXPRESS_DELIVERY,
-    },
   ];
 
   for (const p of promoBanners) {
@@ -212,13 +181,24 @@ async function main() {
     });
   }
 
+  // Remove legacy Express Delivery catalog items cleanly
+  await prisma.promoBanner.deleteMany({
+    where: { targetService: ServiceType.EXPRESS_DELIVERY },
+  });
+  await prisma.pricingRule.deleteMany({
+    where: { serviceType: ServiceType.EXPRESS_DELIVERY },
+  });
+  await prisma.service.deleteMany({
+    where: { type: ServiceType.EXPRESS_DELIVERY },
+  });
+
   // 4. Offer Coupons
   const coupons = [
     {
       id: "cpn_1",
       code: "BKS50",
       title: "Flat ₹50 OFF",
-      description: "on your first Auto or Express Delivery",
+      description: "on your first Auto Delivery",
       discountAmount: 50,
       minOrderAmount: 100,
       maxUsesPerUser: 1,
@@ -452,21 +432,14 @@ async function main() {
     },
   });
 
-  await prisma.rider.upsert({
-    where: { phone: "+91 98355 11204" },
-    update: {},
-    create: {
-      name: "Amit Verma",
-      phone: "+91 98355 11204",
-      vehicleInfo: "JH05 EX 3109 • Priority Express",
-      serviceType: ServiceType.EXPRESS_DELIVERY,
-      isVerified: true,
-      isAvailable: true,
-      currentLat: 22.7955,
-      currentLng: 86.1921,
-      rating: 4.9,
-    },
+  const expressOrderCount = await prisma.order.count({
+    where: { serviceType: ServiceType.EXPRESS_DELIVERY },
   });
+  if (expressOrderCount === 0) {
+    await prisma.rider.deleteMany({
+      where: { serviceType: ServiceType.EXPRESS_DELIVERY },
+    });
+  }
 
   // 8. Sample Orders + Payments + Messages
   const activeOrder = await prisma.order.upsert({

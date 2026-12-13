@@ -82,8 +82,8 @@ fun AutoBookingScreen(
     }
     var contactName by remember { mutableStateOf(uiState.customer.name) }
     var contactPhone by remember { mutableStateOf(uiState.customer.phone) }
-    var recipientName by remember { mutableStateOf("Mahesh Traders") }
-    var recipientPhone by remember { mutableStateOf("+91 94311 22018") }
+    var recipientName by remember { mutableStateOf("") }
+    var recipientPhone by remember { mutableStateOf("") }
 
     val goodsTypes = listOf(
         "Shop Stock",
@@ -338,7 +338,7 @@ fun AutoBookingScreen(
                         label = "Recipient Phone",
                         value = recipientPhone,
                         onValueChange = { recipientPhone = it },
-                        placeholder = "+91 94311 XXXXX",
+                        placeholder = "Enter 10-digit mobile number",
                         keyboardType = KeyboardType.Phone
                     )
                     Spacer(modifier = Modifier.height(10.dp))

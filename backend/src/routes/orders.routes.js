@@ -6,7 +6,7 @@ const { sendPushToUser } = require("../utils/fcmPush");
 
 const router = express.Router();
 
-const ALLOWED_BOOKABLE_SERVICES = ["BIKE_DELIVERY", "AUTO_DELIVERY", "EXPRESS_DELIVERY"];
+const ALLOWED_BOOKABLE_SERVICES = ["BIKE_DELIVERY", "AUTO_DELIVERY"];
 const TERMINAL_STATUSES = ["DELIVERED", "CANCELLED"];
 
 async function validateCouponForUser(couponCode, userId, baseFare) {

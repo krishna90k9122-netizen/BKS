@@ -15,9 +15,9 @@ object MockBksRepository {
 
     val defaultCustomer = CustomerProfile(
         id = "CUST-JSR-101",
-        name = "Rohit Sharma",
-        phone = "+91 98351 42810",
-        email = "rohit.sharma@jamshedpur.in",
+        name = "",
+        phone = "",
+        email = "",
         homeCity = "Jamshedpur, Jharkhand",
         defaultArea = "Bistupur",
         memberSince = "Nov 2026"
@@ -45,17 +45,6 @@ object MockBksRepository {
             badgeText = "POPULAR",
             etaHint = "20–35 mins",
             rateHint = "Route based"
-        ),
-        DeliveryService(
-            id = "srv_express",
-            type = ServiceType.EXPRESS_DELIVERY,
-            title = "Express Delivery",
-            shortTitle = "Express",
-            subtitle = "Priority urgent parcel drop across Jamshedpur",
-            isBookable = true,
-            badgeText = "PRIORITY",
-            etaHint = "Fastest",
-            rateHint = "Fast & Urgent"
         ),
         DeliveryService(
             id = "srv_mini_truck",
@@ -222,14 +211,6 @@ object MockBksRepository {
             subtitle = "Book a spacious 3-wheeler cargo auto for boxes, appliances & store loads.",
             ctaText = "Book Auto Delivery",
             targetService = ServiceType.AUTO_DELIVERY
-        ),
-        PromoBanner(
-            id = "promo_3",
-            badge = "PRIORITY LANE",
-            title = "Urgent Documents or Parcels?",
-            subtitle = "Choose Express Delivery for dedicated point-to-point priority dispatch.",
-            ctaText = "Book Express",
-            targetService = ServiceType.EXPRESS_DELIVERY
         )
     )
 
@@ -238,7 +219,7 @@ object MockBksRepository {
             id = "cpn_1",
             code = "BKS50",
             title = "Flat ₹50 OFF",
-            description = "on your first Auto or Express Delivery",
+            description = "on your first Auto Delivery",
             validUntil = "Valid all month"
         ),
         OfferCoupon(
@@ -347,28 +328,6 @@ object MockBksRepository {
             riderVehicle = "JH05 AB 7742 • Piaggio Ape",
             riderPhone = "+91 94311 88920",
             riderRating = 4.7f
-        ),
-        MockOrder(
-            orderId = "BKS23992",
-            serviceType = ServiceType.EXPRESS_DELIVERY,
-            serviceTitle = "Express Delivery",
-            pickupArea = "Kadma, Jamshedpur",
-            pickupFullAddress = "Uliyan Main Road, Kadma, Jamshedpur",
-            dropArea = "Mango, Jamshedpur",
-            dropFullAddress = "Dimna Road, Mango, Jamshedpur",
-            parcelSummary = "Medical Report Envelope (1 kg)",
-            weightKg = 1.0,
-            distanceKm = 9.0,
-            ratePerKm = 0,
-            fareAmount = 190,
-            paymentMethod = PaymentMethod.UPI,
-            status = OrderStatus.CANCELLED,
-            createdAtLabel = "25 Nov, 6:40 PM",
-            etaLabel = "Cancelled by user",
-            riderName = "Not Assigned",
-            riderVehicle = "-",
-            riderPhone = "-",
-            riderRating = 0f
         )
     )
 }

@@ -70,7 +70,7 @@ private val onboardingPages = listOf(
     OnboardingPageData(
         badge = "DOOR-TO-DOOR",
         title = "Door-to-Door Parcel Transportation",
-        description = "Choose Bike Delivery, Auto Cargo, or Express Delivery tailored to your exact package needs.",
+        description = "Choose Bike Delivery or Auto Cargo tailored to your exact package needs.",
         primaryIcon = Icons.Rounded.Inventory2,
         secondaryIcon = Icons.Rounded.LocationOn,
         highlightPill = "Live route & status timeline"

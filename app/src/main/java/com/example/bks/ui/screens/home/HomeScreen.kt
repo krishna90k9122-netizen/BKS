@@ -935,7 +935,7 @@ private fun JamshedpurExpressPromoBanner(
                     )
                     Spacer(modifier = Modifier.width(3.dp))
                     Text(
-                        text = "Jamshedpur Express",
+                        text = "Fast Bike Delivery",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.ExtraBold
                         ),
