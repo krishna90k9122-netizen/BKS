@@ -98,7 +98,6 @@ fun ProfileScreen(
     val clipboardManager = LocalClipboardManager.current
     var showEditProfile by remember { mutableStateOf(false) }
     var showWalletDialog by remember { mutableStateOf(false) }
-    var showRateCardDialog by remember { mutableStateOf(false) }
     var showBillingInfoDialog by remember { mutableStateOf(false) }
     var showPolicyDialog by remember { mutableStateOf(false) }
     var showOffersDialog by remember { mutableStateOf(false) }
@@ -323,11 +322,11 @@ fun ProfileScreen(
                             onClick = { showWalletDialog = true }
                         )
                         ProfileQuickGridCard(
-                            icon = Icons.Rounded.TwoWheeler,
-                            title = "Rate Card",
-                            subtitle = "Bike • Auto • Express",
+                            icon = Icons.Rounded.LocalOffer,
+                            title = "Offers & Deals",
+                            subtitle = "${uiState.offers.size} active coupons",
                             modifier = Modifier.weight(1f),
-                            onClick = { showRateCardDialog = true }
+                            onClick = { showOffersDialog = true }
                         )
                     }
                     Row(
@@ -597,33 +596,6 @@ fun ProfileScreen(
             confirmButton = {
                 TextButton(onClick = { showWalletDialog = false }) {
                     Text("Close", color = colors.goldAccentText)
-                }
-            }
-        )
-    }
-
-    if (showRateCardDialog) {
-        AlertDialog(
-            onDismissRequest = { showRateCardDialog = false },
-            containerColor = colors.surface,
-            titleContentColor = colors.textPrimary,
-            title = { Text("BKS Transparent Rate Card") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    RateCardRow("Bike Parcel (≤ 20 kg)", "₹14 / km • Min ₹20")
-                    RateCardRow("Bike Heavy (21 – 40 kg)", "₹50 / km • Min ₹50")
-                    RateCardRow("3-Wheeler Cargo Auto", "₹60 base + ₹32 / km")
-                    HorizontalDivider(color = colors.border)
-                    Text(
-                        text = "Your BKS Wallet Bonus deducts automatically from the calculated bill. Remaining balance is paid directly to the rider via the Rider App.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showRateCardDialog = false }) {
-                    Text("Got it", color = colors.goldAccentText)
                 }
             }
         )
@@ -1017,27 +989,6 @@ private fun ProfileQuickGridCard(
             text = subtitle,
             style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary
-        )
-    }
-}
-
-@Composable
-private fun RateCardRow(service: String, tariff: String) {
-    val colors = BksTheme.colors
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = service,
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.textPrimary
-        )
-        Text(
-            text = tariff,
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.goldAccentText
         )
     }
 }

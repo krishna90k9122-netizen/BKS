@@ -946,27 +946,19 @@ private fun JamshedpurExpressPromoBanner(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Bike Parcel Starting at",
+                    text = "Instant City Delivery",
                     style = MaterialTheme.typography.titleSmall,
                     color = Color.White
                 )
 
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = "₹14",
-                        style = MaterialTheme.typography.headlineLarge.copy(
-                            fontWeight = FontWeight.Black,
-                            fontSize = 30.sp
-                        ),
-                        color = colors.gold
-                    )
-                    Text(
-                        text = "/km",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White.copy(alpha = 0.9f),
-                        modifier = Modifier.padding(bottom = 4.dp, start = 2.dp)
-                    )
-                }
+                Text(
+                    text = "Fast Bike & Auto",
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.Black,
+                        fontSize = 24.sp
+                    ),
+                    color = colors.gold
+                )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -1071,46 +1063,21 @@ private fun ChooseServiceResponsiveGrid(
     services: List<DeliveryService>,
     onServiceClick: (DeliveryService) -> Unit
 ) {
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        if (maxWidth >= 340.dp) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                services.forEach { service ->
-                    CompactServiceTile(
-                        service = service,
-                        onClick = { onServiceClick(service) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                services.chunked(2).forEach { pair ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        pair.forEach { service ->
-                            CompactServiceTile(
-                                service = service,
-                                onClick = { onServiceClick(service) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        if (pair.size == 1) {
-                            Spacer(modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
-            }
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        services.forEach { service ->
+            PremierServiceCard(
+                service = service,
+                onClick = { onServiceClick(service) }
+            )
         }
     }
 }
 
 @Composable
-private fun CompactServiceTile(
+private fun PremierServiceCard(
     service: DeliveryService,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -1119,76 +1086,201 @@ private fun CompactServiceTile(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.96f else 1f,
-        animationSpec = tween(100),
-        label = "compact_service_scale"
+        targetValue = if (isPressed) 0.975f else 1f,
+        animationSpec = tween(120),
+        label = "premier_service_scale"
     )
+
+    val isBike = service.type == ServiceType.BIKE_DELIVERY
+    val cardGradient = when {
+        colors.isDark && isBike -> Brush.horizontalGradient(
+            listOf(Color(0xFF1D170B), Color(0xFF2B210B))
+        )
+        colors.isDark -> Brush.horizontalGradient(
+            listOf(Color(0xFF151822), Color(0xFF231E12))
+        )
+        isBike -> Brush.horizontalGradient(
+            listOf(Color(0xFFFFFCF2), Color(0xFFFFF1C7))
+        )
+        else -> Brush.horizontalGradient(
+            listOf(Color(0xFFFCF9F0), Color(0xFFF7E9C4))
+        )
+    }
+
+    val badgeLabel = if (isBike) "INSTANT • ${service.etaHint}" else "POPULAR CARGO • ${service.etaHint}"
+    val featureTags = if (isBike) {
+        listOf("Up to 60 kg", "Live GPS Route")
+    } else {
+        listOf("3-Wheeler Cargo", "Boxes & Bulk")
+    }
 
     Surface(
         modifier = modifier
-            .height(138.dp)
+            .fillMaxWidth()
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(22.dp))
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick
             ),
-        shape = RoundedCornerShape(16.dp),
-        color = colors.surface,
-        border = if (colors.isDark) BorderStroke(1.dp, colors.border) else null,
-        shadowElevation = if (colors.isDark) 0.dp else 4.dp
+        shape = RoundedCornerShape(22.dp),
+        color = Color.Transparent,
+        border = BorderStroke(
+            width = 1.4.dp,
+            color = colors.gold.copy(alpha = if (colors.isDark) 0.45f else 0.65f)
+        ),
+        shadowElevation = if (colors.isDark) 0.dp else 5.dp
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+                .fillMaxWidth()
+                .background(cardGradient)
+                .padding(horizontal = 16.dp, vertical = 15.dp)
         ) {
-            BksServiceIllustrationBadge(serviceType = service.type)
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = service.title,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.5.sp,
-                        lineHeight = 14.sp
-                    ),
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = service.rateHint,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    color = colors.textSecondary,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.End)
-                    .size(20.dp)
-                    .clip(CircleShape)
-                    .background(colors.gold),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = null,
-                    tint = colors.onGold,
-                    modifier = Modifier.size(12.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(colors.gold.copy(alpha = 0.18f))
+                        .border(1.dp, colors.gold.copy(alpha = 0.45f), RoundedCornerShape(20.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(50.dp)
+                            .clip(RoundedCornerShape(15.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(colors.gold, colors.gold.copy(alpha = 0.82f))
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = service.type.icon(),
+                            contentDescription = service.title,
+                            tint = colors.onGold,
+                            modifier = Modifier.size(29.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(colors.gold.copy(alpha = if (colors.isDark) 0.20f else 0.22f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (isBike) Icons.Rounded.Bolt else Icons.Rounded.Star,
+                            contentDescription = null,
+                            tint = colors.goldAccentText,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = badgeLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 10.sp
+                            ),
+                            color = colors.goldAccentText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Text(
+                        text = service.title,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 18.sp
+                        ),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    Text(
+                        text = service.subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        featureTags.forEach { tag ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(colors.surface.copy(alpha = if (colors.isDark) 0.65f else 0.85f))
+                                    .border(
+                                        0.8.dp,
+                                        colors.border,
+                                        RoundedCornerShape(8.dp)
+                                    )
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = tag,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = colors.textPrimary,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = colors.gold,
+                    shadowElevation = if (colors.isDark) 0.dp else 2.dp
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Book",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.ExtraBold
+                            ),
+                            color = colors.onGold
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            tint = colors.onGold,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
             }
         }
     }

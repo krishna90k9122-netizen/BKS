@@ -76,12 +76,12 @@ private val onboardingPages = listOf(
         highlightPill = "Live route & status timeline"
     ),
     OnboardingPageData(
-        badge = "ZERO HIDDEN FEES",
-        title = "Transparent Weight-Based Rates",
-        description = "Know your exact fare before booking: ₹14/km (0–20 kg), ₹50/km (20–40 kg), and ₹58/km (40–60 kg).",
+        badge = "RIDER APP BILLING",
+        title = "Instant Booking & Easy Billing",
+        description = "Book directly in seconds with ₹50 Welcome Wallet Bonus and settle remaining bill easily in the Rider App.",
         primaryIcon = Icons.Rounded.Verified,
         secondaryIcon = Icons.Rounded.TwoWheeler,
-        highlightPill = "Distance × ₹/km — pure pricing"
+        highlightPill = "Fast, simple & reliable"
     )
 )
 

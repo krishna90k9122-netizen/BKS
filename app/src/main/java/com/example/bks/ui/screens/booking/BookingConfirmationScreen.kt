@@ -400,9 +400,6 @@ fun BookingConfirmationScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         BookingSummaryRow(label = "Distance", value = "${draft.distanceKm} km")
-                        if (draft.ratePerKm > 0) {
-                            BookingSummaryRow(label = "Rate", value = "₹${draft.ratePerKm}/km")
-                        }
                         if (draft.discountRupees > 0 && draft.couponCode != null) {
                             BookingSummaryRow(
                                 label = "Coupon (${draft.couponCode})",

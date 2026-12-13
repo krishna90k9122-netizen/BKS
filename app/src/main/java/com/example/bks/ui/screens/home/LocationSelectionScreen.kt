@@ -279,97 +279,14 @@ fun LocationSelectionScreen(
                 }
             }
 
-            item {
-                Text(
-                    text = "Popular Locations",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.textPrimary
-                )
-            }
-
-            if (locations.isEmpty()) {
+            if (searchQuery.isNotBlank() && remotePlaces.isEmpty() && !isSearchingPlaces) {
                 item {
                     BksSurfaceCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = "No matching area found for \"$searchQuery\".",
+                            text = "No places found for \"$searchQuery\". Try another area or tap directly on the map above.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.textSecondary
                         )
-                    }
-                }
-            } else {
-                items(locations, key = { it.id }) { address ->
-                    val isSelected = address.id == selectedLocation.id
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable { onSelectLocation(address) },
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (isSelected) colors.goldContainer else colors.surface,
-                        border = BorderStroke(
-                            width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) colors.gold else colors.border
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(if (isSelected) colors.gold else colors.surfaceElevated),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.LocationOn,
-                                    contentDescription = null,
-                                    tint = if (isSelected) colors.onGold else colors.textSecondary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = address.areaName,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = colors.textPrimary
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(colors.surfaceElevated)
-                                            .padding(horizontal = 7.dp, vertical = 2.dp)
-                                    ) {
-                                        Text(
-                                            text = address.label,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = colors.goldAccentText
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(3.dp))
-                                Text(
-                                    text = address.fullAddress,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.textSecondary
-                                )
-                            }
-                            if (isSelected) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CheckCircle,
-                                    contentDescription = "Selected",
-                                    tint = colors.goldAccentText,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        }
                     }
                 }
             }

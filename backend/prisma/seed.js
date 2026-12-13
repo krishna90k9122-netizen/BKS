@@ -24,7 +24,7 @@ async function main() {
       isBookable: true,
       badgeText: "INSTANT",
       etaHint: "10–25 mins",
-      rateHint: "From ₹14/km",
+      rateHint: "Up to 60 kg",
       sortOrder: 1,
     },
     {
@@ -36,7 +36,7 @@ async function main() {
       isBookable: true,
       badgeText: "POPULAR",
       etaHint: "20–35 mins",
-      rateHint: "Route based",
+      rateHint: "3-Wheeler Cargo",
       sortOrder: 2,
     },
     {
@@ -159,7 +159,7 @@ async function main() {
       id: "promo_1",
       badge: "JAMSHEDPUR EXPRESS",
       title: "Deliver Anything, Anywhere in JSR",
-      subtitle: "Bike parcels starting at ₹14/km with transparent weight-based pricing.",
+      subtitle: "Fast point-to-point parcel pickup and drop across the city.",
       ctaText: "Book Bike Parcel",
       targetService: ServiceType.BIKE_DELIVERY,
     },
@@ -209,7 +209,7 @@ async function main() {
       id: "cpn_2",
       code: "BKSJSR",
       title: "Zero Convenience Fee",
-      description: "Pay only Distance × ₹/km on all Bike Parcel orders across Jamshedpur.",
+      description: "Valid on all Bike & Auto parcel orders across the city.",
       discountAmount: 0,
       minOrderAmount: 0,
       maxUsesPerUser: 10,
@@ -547,8 +547,8 @@ async function main() {
         },
         {
           userId: demoUser.id,
-          title: "BKS Transparent Bike Pricing",
-          message: "0–20 kg at ₹14/km • 20–40 kg at ₹50/km • 40–60 kg at ₹58/km.",
+          title: "Welcome to BKS Delivery",
+          message: "Book Bike or Auto delivery in seconds and settle your bill in the Rider App.",
           isUnread: true,
         },
         {

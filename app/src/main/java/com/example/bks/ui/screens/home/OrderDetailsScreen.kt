@@ -190,9 +190,6 @@ fun OrderDetailsScreen(
                             KeyValueRow("Weight", "${order.weightKg} kg")
                         }
                         KeyValueRow("Route Distance", "${order.distanceKm} km")
-                        if (order.ratePerKm > 0) {
-                            KeyValueRow("Applicable Rate", "₹${order.ratePerKm}/km")
-                        }
                         KeyValueRow("Total Bill", order.formattedFare)
                         if (order.walletUsed > 0) {
                             KeyValueRow("BKS Wallet Used", "-₹${order.walletUsed}")

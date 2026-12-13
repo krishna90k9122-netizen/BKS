@@ -2,6 +2,7 @@ package com.example.bks.ui.screens.home
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,7 +36,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.bks.models.DeliveryService
 import com.example.bks.models.ServiceType
 import com.example.bks.models.icon
@@ -121,47 +126,75 @@ private fun ServiceDetailListCard(
     onClick: () -> Unit
 ) {
     val colors = BksTheme.colors
+    val cardBg = when {
+        !service.isBookable -> colors.surfaceMuted
+        colors.isDark -> Color(0xFF1F1A0E)
+        else -> Color(0xFFFFFAF0)
+    }
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        color = if (service.isBookable) colors.surface else colors.surfaceMuted,
+        shape = RoundedCornerShape(20.dp),
+        color = cardBg,
         border = BorderStroke(
-            1.dp,
-            if (service.isBookable) colors.border else colors.border.copy(alpha = 0.7f)
+            if (service.isBookable) 1.3.dp else 1.dp,
+            if (service.isBookable) colors.gold.copy(alpha = 0.55f) else colors.border.copy(alpha = 0.7f)
         ),
-        shadowElevation = if (!colors.isDark && service.isBookable) 1.5.dp else 0.dp
+        shadowElevation = if (!colors.isDark && service.isBookable) 3.5.dp else 0.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(46.dp)
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(if (service.isBookable) colors.goldContainer else colors.surfaceElevated),
+                    .size(54.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        if (service.isBookable) {
+                            Brush.linearGradient(
+                                listOf(colors.gold, colors.gold.copy(alpha = 0.8f))
+                            )
+                        } else {
+                            Brush.linearGradient(
+                                listOf(colors.surfaceElevated, colors.surfaceElevated)
+                            )
+                        }
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = service.type.icon(),
                     contentDescription = service.title,
-                    tint = if (service.isBookable) colors.goldAccentText else colors.textMuted,
-                    modifier = Modifier.size(24.dp)
+                    tint = if (service.isBookable) colors.onGold else colors.textMuted,
+                    modifier = Modifier.size(28.dp)
                 )
             }
 
             Spacer(modifier = Modifier.width(14.dp))
 
             Column(modifier = Modifier.weight(1f)) {
+                if (service.isBookable && service.badgeText.isNotBlank()) {
+                    Text(
+                        text = "${service.badgeText} • ${service.etaHint}",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 10.sp
+                        ),
+                        color = colors.goldAccentText
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                }
                 Text(
                     text = service.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = if (service.isBookable) FontWeight.ExtraBold else FontWeight.SemiBold
+                    ),
                     color = if (service.isBookable) colors.textPrimary else colors.textSecondary
                 )
                 Spacer(modifier = Modifier.height(3.dp))
@@ -170,24 +203,43 @@ private fun ServiceDetailListCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = if (service.isBookable) colors.textSecondary else colors.textMuted
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "${service.etaHint} • ${service.rateHint}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (service.isBookable) colors.goldAccentText else colors.textMuted
-                )
             }
 
-            Icon(
-                imageVector = if (service.isBookable) {
-                    Icons.AutoMirrored.Rounded.ArrowForward
-                } else {
-                    Icons.Rounded.Lock
-                },
-                contentDescription = null,
-                tint = if (service.isBookable) colors.goldAccentText else colors.textMuted,
-                modifier = Modifier.size(18.dp)
-            )
+            Spacer(modifier = Modifier.width(10.dp))
+
+            if (service.isBookable) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = colors.gold
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Book",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.ExtraBold
+                            ),
+                            color = colors.onGold
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            tint = colors.onGold,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.Lock,
+                    contentDescription = null,
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }

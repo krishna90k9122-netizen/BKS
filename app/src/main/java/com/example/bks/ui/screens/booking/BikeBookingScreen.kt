@@ -227,7 +227,7 @@ fun BikeBookingScreen(
                                         ratePerKm = fareResult.ratePerKm,
                                         totalFareRupees = fareResult.totalFareRupees,
                                         pricingHeadline = "₹${fareResult.totalFareRupees}",
-                                        pricingSubtext = "${fareResult.distanceKm} km × ₹${fareResult.ratePerKm}/km (${fareResult.weightSlabLabel})",
+                                        pricingSubtext = "Estimated parcel bill • Settle in Rider App",
                                         paymentMethod = PaymentMethod.CASH,
                                         useWalletBonus = useWalletBonus,
                                         photoUris = attachedPhotos
@@ -433,12 +433,6 @@ fun BikeBookingScreen(
                                 style = MaterialTheme.typography.titleSmall,
                                 color = colors.goldAccentText
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "0–20 kg: ₹14/km • >20–40 kg: ₹50/km • >40–60 kg: ₹58/km",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textSecondary
-                            )
                             Spacer(modifier = Modifier.height(12.dp))
 
                             BookingLabeledField(
@@ -608,7 +602,7 @@ fun BikeBookingScreen(
                     item {
                         BksSurfaceCard(modifier = Modifier.fillMaxWidth()) {
                             Text(
-                                text = "Transparent Fare Breakdown",
+                                text = "Estimated Bill Summary",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = colors.goldAccentText
                             )
@@ -624,18 +618,6 @@ fun BikeBookingScreen(
                                         label = "Parcel Weight",
                                         value = "${fareResult.weightKg} kg"
                                     )
-                                    BookingSummaryRow(
-                                        label = "Weight Category",
-                                        value = fareResult.weightSlabLabel
-                                    )
-                                    BookingSummaryRow(
-                                        label = "Per km Charge",
-                                        value = "₹${fareResult.ratePerKm}/km"
-                                    )
-                                    BookingSummaryRow(
-                                        label = "Calculation",
-                                        value = "${fareResult.distanceKm} km × ₹${fareResult.ratePerKm}"
-                                    )
                                     HorizontalDivider(
                                         color = colors.border,
                                         modifier = Modifier.padding(vertical = 10.dp)
@@ -647,14 +629,14 @@ fun BikeBookingScreen(
                                     ) {
                                         Column {
                                             Text(
-                                                text = "Total Estimated Fare",
+                                                text = "Estimated Delivery Bill",
                                                 style = MaterialTheme.typography.titleMedium,
                                                 color = colors.textPrimary
                                             )
                                             Text(
-                                                text = "No extra fees or hidden charges",
+                                                text = "Payable directly in BKS Rider App",
                                                 style = MaterialTheme.typography.bodySmall,
-                                                color = colors.success
+                                                color = colors.textSecondary
                                             )
                                         }
                                         Text(
