@@ -216,13 +216,6 @@ object MockBksRepository {
 
     val offerCoupons: List<OfferCoupon> = listOf(
         OfferCoupon(
-            id = "cpn_1",
-            code = "BKS50",
-            title = "Flat ₹50 OFF",
-            description = "on your first Auto Delivery",
-            validUntil = "Valid all month"
-        ),
-        OfferCoupon(
             id = "cpn_2",
             code = "BKSJSR",
             title = "Zero Convenience Fee",

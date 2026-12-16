@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.bks.ui.components.BksBrandLockup
 import com.example.bks.ui.components.BksPrimaryButton
+import com.example.bks.ui.components.BksUiTokens
 import com.example.bks.ui.theme.BksTheme
 import kotlinx.coroutines.launch
 
@@ -78,7 +79,7 @@ private val onboardingPages = listOf(
     OnboardingPageData(
         badge = "RIDER APP BILLING",
         title = "Instant Booking & Easy Billing",
-        description = "Book directly in seconds with ₹50 Welcome Wallet Bonus and settle remaining bill easily in the Rider App.",
+        description = "Book directly in seconds with fast parcel pickup and easy bill settlement in the Rider App.",
         primaryIcon = Icons.Rounded.Verified,
         secondaryIcon = Icons.Rounded.TwoWheeler,
         highlightPill = "Fast, simple & reliable"
@@ -100,7 +101,10 @@ fun OnboardingScreen(
             .background(colors.background)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 16.dp)
+            .padding(
+                horizontal = BksUiTokens.ScreenHorizontalPadding,
+                vertical = 16.dp
+            )
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -187,15 +191,15 @@ private fun OnboardingPageContent(page: OnboardingPageData) {
     ) {
         Box(
             modifier = Modifier
-                .size(216.dp)
-                .clip(RoundedCornerShape(32.dp))
+                .size(196.dp)
+                .clip(RoundedCornerShape(28.dp))
                 .background(colors.surface)
-                .border(1.dp, colors.border, RoundedCornerShape(32.dp)),
+                .border(1.dp, colors.gold.copy(alpha = 0.25f), RoundedCornerShape(28.dp)),
             contentAlignment = Alignment.Center
         ) {
             Box(
                 modifier = Modifier
-                    .size(116.dp)
+                    .size(106.dp)
                     .clip(CircleShape)
                     .background(colors.goldContainer)
                     .border(1.dp, colors.gold.copy(alpha = 0.45f), CircleShape),
@@ -205,7 +209,7 @@ private fun OnboardingPageContent(page: OnboardingPageData) {
                     imageVector = page.primaryIcon,
                     contentDescription = null,
                     tint = colors.goldAccentText,
-                    modifier = Modifier.size(56.dp)
+                    modifier = Modifier.size(50.dp)
                 )
             }
 

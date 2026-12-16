@@ -51,6 +51,7 @@ import com.example.bks.models.icon
 import com.example.bks.ui.components.BksPrimaryButton
 import com.example.bks.ui.components.BksSurfaceCard
 import com.example.bks.ui.components.BksTopBar
+import com.example.bks.ui.components.BksUiTokens
 import com.example.bks.ui.components.BookingSummaryRow
 import com.example.bks.ui.components.JamshedpurMapPreview
 import com.example.bks.ui.theme.BksTheme
@@ -103,7 +104,10 @@ fun BookingConfirmationScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .navigationBarsPadding()
-                            .padding(horizontal = 20.dp, vertical = 14.dp)
+                            .padding(
+                                horizontal = BksUiTokens.ScreenHorizontalPadding,
+                                vertical = 12.dp
+                            )
                     ) {
                         Row(
                             modifier = Modifier
@@ -164,8 +168,11 @@ fun BookingConfirmationScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
-                contentPadding = PaddingValues(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                contentPadding = PaddingValues(
+                    horizontal = BksUiTokens.ScreenHorizontalPadding,
+                    vertical = 14.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(BksUiTokens.CardSpacing)
             ) {
                 item {
                     BksSurfaceCard(modifier = Modifier.fillMaxWidth()) {
@@ -334,7 +341,7 @@ fun BookingConfirmationScreen(
                                 value = couponInput,
                                 onValueChange = { couponInput = it.uppercase() },
                                 modifier = Modifier.weight(1f),
-                                placeholder = { Text("e.g. BKS50") },
+                                placeholder = { Text("e.g. BKSJSR") },
                                 singleLine = true,
                                 shape = RoundedCornerShape(12.dp)
                             )
@@ -426,7 +433,7 @@ fun BookingConfirmationScreen(
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = "Use Wallet Bonus (₹$walletBalance)",
+                                        text = "Use BKS Wallet (₹$walletBalance)",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.textPrimary
                                     )

@@ -55,6 +55,7 @@ import com.example.bks.models.ServiceType
 import com.example.bks.ui.components.BksPrimaryButton
 import com.example.bks.ui.components.BksSurfaceCard
 import com.example.bks.ui.components.BksTopBar
+import com.example.bks.ui.components.BksUiTokens
 import com.example.bks.ui.components.BookingLabeledField
 import com.example.bks.ui.components.BookingLocationPickerCard
 import com.example.bks.ui.components.BookingStepProgressBar
@@ -166,7 +167,10 @@ fun BikeBookingScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 14.dp)
+                        .padding(
+                            horizontal = BksUiTokens.ScreenHorizontalPadding,
+                            vertical = 12.dp
+                        )
                 ) {
                     if (currentStep == 3 && fareResult is BikeFareResult.Valid) {
                         Row(
@@ -177,7 +181,7 @@ fun BikeBookingScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "${fareResult.distanceKm} km × ₹${fareResult.ratePerKm}/km (${fareResult.weightSlabLabel})",
+                                text = "Estimated Delivery Bill (Rider App)",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )
@@ -245,8 +249,11 @@ fun BikeBookingScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .imePadding(),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(
+                horizontal = BksUiTokens.ScreenHorizontalPadding,
+                vertical = 14.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(BksUiTokens.CardSpacing)
         ) {
             when (currentStep) {
                 0 -> {

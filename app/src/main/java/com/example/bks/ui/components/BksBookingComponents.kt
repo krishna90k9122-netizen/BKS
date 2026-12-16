@@ -75,7 +75,7 @@ fun BookingStepProgressBar(
         modifier = modifier
             .fillMaxWidth()
             .background(colors.background)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = BksUiTokens.ScreenHorizontalPadding, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -491,7 +491,7 @@ fun RiderBillingSummaryCard(
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
                     Text(
-                        text = "BKS Wallet Bonus: ₹$walletBalance",
+                        text = "BKS Wallet: ₹$walletBalance",
                         style = MaterialTheme.typography.labelLarge,
                         color = colors.textPrimary
                     )
@@ -499,7 +499,7 @@ fun RiderBillingSummaryCard(
                         text = if (walletBalance > 0) {
                             "Auto-deducts from total bill; balance payable to rider"
                         } else {
-                            "No bonus balance available"
+                            "No wallet balance available"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary

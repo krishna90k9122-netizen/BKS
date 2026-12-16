@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,8 +26,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -38,10 +37,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.bks.models.DeliveryService
@@ -50,39 +52,182 @@ import com.example.bks.models.OrderStatus
 import com.example.bks.models.icon
 import com.example.bks.ui.theme.BksTheme
 
+/**
+ * Shared layout and visual tokens so every screen & card across BKS uses consistent margins,
+ * corner radii, internal padding, and card-to-card spacing.
+ */
+object BksUiTokens {
+    val ScreenHorizontalPadding = 16.dp
+    val CardCornerRadius = 20.dp
+    val CompactCornerRadius = 14.dp
+    val CardPadding = 16.dp
+    val CompactCardPadding = 14.dp
+    val CardSpacing = 12.dp
+    val SectionSpacing = 18.dp
+}
+
+enum class BksGlassTone {
+    NEUTRAL,
+    GOLD,
+    DARK
+}
+
 @Composable
-fun BksSurfaceCard(
+fun BksGlassCard(
     modifier: Modifier = Modifier,
+    tone: BksGlassTone = BksGlassTone.NEUTRAL,
+    cornerRadius: Dp = BksUiTokens.CardCornerRadius,
+    contentPadding: PaddingValues = PaddingValues(BksUiTokens.CardPadding),
     containerColor: Color? = null,
     borderColor: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = BksTheme.colors
-    val resolvedBg = containerColor ?: colors.surface
-    val resolvedBorder = borderColor ?: colors.border
+    val shape = RoundedCornerShape(cornerRadius)
 
-    Card(
-        modifier = modifier.then(
-            if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
-        ),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = resolvedBg),
-        border = BorderStroke(1.dp, resolvedBorder),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = if (colors.isDark) 0.dp else 1.5.dp
+    val baseColor = when {
+        containerColor != null -> containerColor
+        tone == BksGlassTone.DARK -> Color(0xFF141720)
+        tone == BksGlassTone.GOLD && colors.isDark -> Color(0xE6261E0B)
+        tone == BksGlassTone.GOLD -> Color(0xF5FFF9E8)
+        colors.isDark -> Color(0xE6171A23)
+        else -> Color(0xF5FFFFFF)
+    }
+
+    val sheenBrush = when {
+        tone == BksGlassTone.DARK -> Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.08f),
+                Color.Transparent,
+                colors.gold.copy(alpha = 0.10f)
+            )
         )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            content = content
+        tone == BksGlassTone.GOLD && colors.isDark -> Brush.linearGradient(
+            colors = listOf(
+                colors.gold.copy(alpha = 0.14f),
+                Color.White.copy(alpha = 0.03f),
+                colors.gold.copy(alpha = 0.06f)
+            )
+        )
+        tone == BksGlassTone.GOLD -> Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.72f),
+                colors.gold.copy(alpha = 0.08f),
+                colors.gold.copy(alpha = 0.14f)
+            )
+        )
+        colors.isDark -> Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.08f),
+                Color.White.copy(alpha = 0.02f),
+                colors.gold.copy(alpha = 0.04f)
+            )
+        )
+        else -> Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.75f),
+                Color.White.copy(alpha = 0.25f),
+                colors.gold.copy(alpha = 0.04f)
+            )
         )
     }
+
+    val borderBrush = when {
+        borderColor != null -> Brush.linearGradient(
+            listOf(borderColor, borderColor.copy(alpha = 0.55f))
+        )
+        tone == BksGlassTone.DARK -> Brush.linearGradient(
+            listOf(colors.gold.copy(alpha = 0.50f), Color.White.copy(alpha = 0.14f))
+        )
+        tone == BksGlassTone.GOLD -> Brush.linearGradient(
+            listOf(
+                colors.gold.copy(alpha = if (colors.isDark) 0.58f else 0.70f),
+                colors.gold.copy(alpha = 0.24f)
+            )
+        )
+        colors.isDark -> Brush.linearGradient(
+            listOf(
+                Color.White.copy(alpha = 0.16f),
+                colors.border.copy(alpha = 0.85f),
+                colors.gold.copy(alpha = 0.18f)
+            )
+        )
+        else -> Brush.linearGradient(
+            listOf(
+                Color.White,
+                Color(0xFFDCE1EC),
+                colors.gold.copy(alpha = 0.22f)
+            )
+        )
+    }
+
+    val elevation = when {
+        tone == BksGlassTone.DARK -> 8.dp
+        colors.isDark -> 4.dp
+        else -> 5.dp
+    }
+    val shadowTint = if (colors.isDark || tone == BksGlassTone.DARK) {
+        Color(0x70000000)
+    } else {
+        Color(0x1C111216)
+    }
+
+    Surface(
+        modifier = modifier
+            .shadow(
+                elevation = elevation,
+                shape = shape,
+                clip = false,
+                ambientColor = shadowTint,
+                spotColor = shadowTint
+            )
+            .clip(shape)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        shape = shape,
+        color = baseColor,
+        border = BorderStroke(1.dp, borderBrush),
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(sheenBrush)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(contentPadding),
+                content = content
+            )
+        }
+    }
+}
+
+@Composable
+fun BksSurfaceCard(
+    modifier: Modifier = Modifier,
+    containerColor: Color? = null,
+    borderColor: Color? = null,
+    contentPadding: PaddingValues = PaddingValues(BksUiTokens.CardPadding),
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    BksGlassCard(
+        modifier = modifier,
+        tone = BksGlassTone.NEUTRAL,
+        cornerRadius = BksUiTokens.CardCornerRadius,
+        contentPadding = contentPadding,
+        containerColor = containerColor,
+        borderColor = borderColor,
+        onClick = onClick,
+        content = content
+    )
 }
 
 /**
  * Clean, balanced, consistent-dimension card for active BKS delivery services.
- * Avoids badge clutter and excessive decoration while providing subtle touch feedback.
  */
 @Composable
 fun BksBookableServiceCard(
@@ -99,89 +244,78 @@ fun BksBookableServiceCard(
         label = "service_card_scale"
     )
 
-    Surface(
+    BksGlassCard(
         modifier = modifier
-            .heightIn(min = 148.dp)
+            .heightIn(min = 136.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-            }
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
-            ),
-        shape = RoundedCornerShape(18.dp),
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.border),
-        shadowElevation = if (colors.isDark) 0.dp else 1.5.dp
+            },
+        tone = BksGlassTone.NEUTRAL,
+        contentPadding = PaddingValues(BksUiTokens.CompactCardPadding),
+        onClick = onClick
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.goldContainer),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.goldContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = service.type.icon(),
-                            contentDescription = service.title,
-                            tint = colors.goldAccentText,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(colors.surfaceElevated),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
-                            tint = colors.textSecondary,
-                            modifier = Modifier.size(14.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = service.type.icon(),
+                        contentDescription = service.title,
+                        tint = colors.goldAccentText,
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = service.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = service.subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(colors.surfaceElevated),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = service.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = service.subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
 
             Text(
                 text = service.rateHint,
@@ -195,7 +329,7 @@ fun BksBookableServiceCard(
 }
 
 /**
- * Visually secondary, compact disabled card for Coming Soon services.
+ * Visually secondary, compact glass card for Coming Soon services.
  */
 @Composable
 fun BksComingSoonServiceCard(
@@ -205,18 +339,17 @@ fun BksComingSoonServiceCard(
 ) {
     val colors = BksTheme.colors
 
-    Surface(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onDisabledClick),
-        shape = RoundedCornerShape(16.dp),
-        color = colors.surfaceMuted,
-        border = BorderStroke(1.dp, colors.border.copy(alpha = 0.7f))
+    BksGlassCard(
+        modifier = modifier,
+        tone = BksGlassTone.NEUTRAL,
+        cornerRadius = BksUiTokens.CardCornerRadius,
+        contentPadding = PaddingValues(12.dp),
+        containerColor = if (colors.isDark) Color(0xCC13161E) else Color(0xEEF0F3F8),
+        borderColor = colors.border.copy(alpha = 0.75f),
+        onClick = onDisabledClick
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -224,7 +357,7 @@ fun BksComingSoonServiceCard(
                     .size(36.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(colors.surfaceElevated)
-                    .alpha(0.75f),
+                    .alpha(0.8f),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -312,11 +445,14 @@ fun BksOrderSummaryCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(11.dp))
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .background(colors.goldContainer),
                     contentAlignment = Alignment.Center
                 ) {
@@ -324,23 +460,28 @@ fun BksOrderSummaryCard(
                         imageVector = order.serviceType.icon(),
                         contentDescription = order.serviceTitle,
                         tint = colors.goldAccentText,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(21.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = order.serviceTitle,
                         style = MaterialTheme.typography.titleSmall,
-                        color = colors.textPrimary
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "#${order.orderId} • ${order.createdAtLabel}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
+            Spacer(modifier = Modifier.width(8.dp))
             BksOrderStatusPill(status = order.status)
         }
 
@@ -362,7 +503,8 @@ fun BksOrderSummaryCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textPrimary,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
             )
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,

@@ -47,9 +47,12 @@ import com.example.bks.data.CustomerUiState
 import com.example.bks.models.BookingConfirmationDraft
 import com.example.bks.models.PaymentMethod
 import com.example.bks.models.ServiceType
+import com.example.bks.ui.components.BksGlassCard
+import com.example.bks.ui.components.BksGlassTone
 import com.example.bks.ui.components.BksPrimaryButton
 import com.example.bks.ui.components.BksSurfaceCard
 import com.example.bks.ui.components.BksTopBar
+import com.example.bks.ui.components.BksUiTokens
 import com.example.bks.ui.components.BookingLabeledField
 import com.example.bks.ui.components.BookingLocationPickerCard
 import com.example.bks.ui.components.BookingSummaryRow
@@ -133,7 +136,10 @@ fun AutoBookingScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 14.dp)
+                        .padding(
+                            horizontal = BksUiTokens.ScreenHorizontalPadding,
+                            vertical = 12.dp
+                        )
                 ) {
                     BksPrimaryButton(
                         text = "Review Auto Booking",
@@ -178,13 +184,16 @@ fun AutoBookingScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .imePadding(),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(
+                horizontal = BksUiTokens.ScreenHorizontalPadding,
+                vertical = 14.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(BksUiTokens.CardSpacing)
         ) {
             item {
-                BksSurfaceCard(
-                    containerColor = colors.goldContainer,
-                    borderColor = colors.gold.copy(alpha = 0.45f)
+                BksGlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    tone = BksGlassTone.GOLD
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(

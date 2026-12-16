@@ -44,7 +44,10 @@ import androidx.compose.ui.unit.sp
 import com.example.bks.models.DeliveryService
 import com.example.bks.models.ServiceType
 import com.example.bks.models.icon
+import com.example.bks.ui.components.BksGlassCard
+import com.example.bks.ui.components.BksGlassTone
 import com.example.bks.ui.components.BksTopBar
+import com.example.bks.ui.components.BksUiTokens
 import com.example.bks.ui.theme.BksTheme
 import kotlinx.coroutines.launch
 
@@ -77,8 +80,11 @@ fun AllServicesScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .navigationBarsPadding(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(
+                horizontal = BksUiTokens.ScreenHorizontalPadding,
+                vertical = 14.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(BksUiTokens.CardSpacing)
         ) {
             item {
                 Text(
@@ -126,35 +132,24 @@ private fun ServiceDetailListCard(
     onClick: () -> Unit
 ) {
     val colors = BksTheme.colors
-    val cardBg = when {
-        !service.isBookable -> colors.surfaceMuted
-        colors.isDark -> Color(0xFF1F1A0E)
-        else -> Color(0xFFFFFAF0)
-    }
 
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        color = cardBg,
-        border = BorderStroke(
-            if (service.isBookable) 1.3.dp else 1.dp,
-            if (service.isBookable) colors.gold.copy(alpha = 0.55f) else colors.border.copy(alpha = 0.7f)
-        ),
-        shadowElevation = if (!colors.isDark && service.isBookable) 3.5.dp else 0.dp
+    BksGlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        tone = if (service.isBookable) BksGlassTone.GOLD else BksGlassTone.NEUTRAL,
+        cornerRadius = BksUiTokens.CardCornerRadius,
+        contentPadding = PaddingValues(BksUiTokens.CardPadding),
+        containerColor = if (service.isBookable) null else colors.surfaceMuted,
+        borderColor = if (service.isBookable) null else colors.border.copy(alpha = 0.7f),
+        onClick = onClick
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(54.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(15.dp))
                     .background(
                         if (service.isBookable) {
                             Brush.linearGradient(
@@ -172,16 +167,17 @@ private fun ServiceDetailListCard(
                     imageVector = service.type.icon(),
                     contentDescription = service.title,
                     tint = if (service.isBookable) colors.onGold else colors.textMuted,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(27.dp)
                 )
             }
 
             Spacer(modifier = Modifier.width(14.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                if (service.isBookable && service.badgeText.isNotBlank()) {
+                val badge = service.badgeText.orEmpty()
+                if (service.isBookable && badge.isNotBlank()) {
                     Text(
-                        text = "${service.badgeText} • ${service.etaHint}",
+                        text = "$badge • ${service.etaHint}",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 10.sp

@@ -50,9 +50,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.bks.location.BksGpsHelper
 import com.example.bks.models.BksAddress
+import com.example.bks.ui.components.BksGlassCard
+import com.example.bks.ui.components.BksGlassTone
 import com.example.bks.ui.components.BksPrimaryButton
 import com.example.bks.ui.components.BksSurfaceCard
 import com.example.bks.ui.components.BksTopBar
+import com.example.bks.ui.components.BksUiTokens
 import com.example.bks.ui.components.JamshedpurMapPreview
 import com.example.bks.ui.theme.BksTheme
 
@@ -102,8 +105,11 @@ fun LocationSelectionScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(
+                horizontal = BksUiTokens.ScreenHorizontalPadding,
+                vertical = 14.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(BksUiTokens.CardSpacing)
         ) {
             item {
                 OutlinedTextField(
@@ -240,27 +246,31 @@ fun LocationSelectionScreen(
                 }
 
                 items(remotePlaces, key = { it.id }) { place ->
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable { onSelectRemotePlace(place) },
-                        shape = RoundedCornerShape(16.dp),
-                        color = colors.surface,
-                        border = BorderStroke(1.dp, colors.gold.copy(alpha = 0.45f))
+                    BksGlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        tone = BksGlassTone.GOLD,
+                        cornerRadius = BksUiTokens.CardCornerRadius,
+                        contentPadding = PaddingValues(BksUiTokens.CompactCardPadding),
+                        onClick = { onSelectRemotePlace(place) }
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.LocationOn,
-                                contentDescription = null,
-                                tint = colors.goldAccentText,
-                                modifier = Modifier.size(22.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.goldContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.LocationOn,
+                                    contentDescription = null,
+                                    tint = colors.goldAccentText,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -300,7 +310,7 @@ fun LocationSelectionScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 14.dp)
+                    .padding(horizontal = BksUiTokens.ScreenHorizontalPadding, vertical = 14.dp)
             ) {
                 Text(
                     text = "Selected: ${selectedLocation.shortCityDisplay}",

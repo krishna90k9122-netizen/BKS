@@ -1,6 +1,6 @@
 const crypto = require("crypto");
 
-const WELCOME_BONUS_AMOUNT = 50;
+const WELCOME_BONUS_AMOUNT = 0;
 
 function sanitizeUser(user) {
   if (!user) return null;
@@ -92,44 +92,7 @@ async function grantWelcomeBonusIfEligible(tx, userId) {
     create: { userId, balance: 0 },
   });
 
-  const existingBonus = await tx.walletTransaction.findFirst({
-    where: {
-      walletId: wallet.id,
-      description: { startsWith: "Welcome Bonus" },
-    },
-    select: { id: true },
-  });
-
-  if (existingBonus) {
-    return { granted: false, wallet };
-  }
-
-  const nextBalance = wallet.balance + WELCOME_BONUS_AMOUNT;
-  const updatedWallet = await tx.wallet.update({
-    where: { id: wallet.id },
-    data: {
-      balance: nextBalance,
-      transactions: {
-        create: {
-          type: "CREDIT",
-          amount: WELCOME_BONUS_AMOUNT,
-          balanceAfter: nextBalance,
-          description: `Welcome Bonus • Register & Earn ₹${WELCOME_BONUS_AMOUNT}`,
-        },
-      },
-    },
-  });
-
-  await tx.notification.create({
-    data: {
-      userId,
-      title: `₹${WELCOME_BONUS_AMOUNT} Welcome Bonus Credited!`,
-      message: `₹${WELCOME_BONUS_AMOUNT} has been added to your BKS Wallet. It will be deducted automatically from your delivery bill.`,
-      isUnread: true,
-    },
-  });
-
-  return { granted: true, wallet: updatedWallet };
+  return { granted: false, wallet };
 }
 
 module.exports = {

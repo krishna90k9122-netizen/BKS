@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import com.example.bks.models.MockOrder
 import com.example.bks.ui.components.BksPrimaryButton
 import com.example.bks.ui.components.BksSurfaceCard
+import com.example.bks.ui.components.BksUiTokens
 import com.example.bks.ui.components.BookingSummaryRow
 import com.example.bks.ui.theme.BksTheme
 
@@ -109,7 +110,10 @@ fun DeliveryCompletedScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                        .padding(
+                            horizontal = BksUiTokens.ScreenHorizontalPadding,
+                            vertical = 12.dp
+                        ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     BksPrimaryButton(
@@ -149,8 +153,11 @@ fun DeliveryCompletedScreen(
                 .padding(innerPadding)
                 .statusBarsPadding()
                 .imePadding(),
-            contentPadding = PaddingValues(24.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            contentPadding = PaddingValues(
+                horizontal = BksUiTokens.ScreenHorizontalPadding,
+                vertical = 14.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(BksUiTokens.CardSpacing),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             item {

@@ -30,10 +30,10 @@ router.get("/", requireAuth, async (req, res, next) => {
   }
 });
 
-// POST /api/wallet/topup — Disabled (BKS Wallet holds ₹50 Welcome Bonus only; remaining bill is collected via Rider App)
+// POST /api/wallet/topup — Disabled (remaining bill is collected via Rider App)
 router.post("/topup", requireAuth, async (_req, res) => {
   return res.status(400).json({
-    error: "Online wallet top-up is disabled. BKS Wallet credits ₹50 Welcome Bonus on registration; remaining delivery bills are settled in the Rider App.",
+    error: "Online wallet top-up is disabled. Delivery bills are settled directly in the Rider App.",
   });
 });
 

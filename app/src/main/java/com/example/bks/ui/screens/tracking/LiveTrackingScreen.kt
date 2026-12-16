@@ -81,6 +81,7 @@ import com.example.bks.ui.components.BksOrderStatusPill
 import com.example.bks.ui.components.BksPrimaryButton
 import com.example.bks.ui.components.BksSurfaceCard
 import com.example.bks.ui.components.BksTopBar
+import com.example.bks.ui.components.BksUiTokens
 import com.example.bks.ui.components.OsmLiveTrackingMap
 import com.example.bks.ui.theme.BksTheme
 import kotlinx.coroutines.delay
@@ -164,7 +165,10 @@ fun LiveTrackingScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .navigationBarsPadding()
-                            .padding(horizontal = 20.dp, vertical = 14.dp)
+                            .padding(
+                                horizontal = BksUiTokens.ScreenHorizontalPadding,
+                                vertical = 12.dp
+                            )
                     ) {
                         BksPrimaryButton(
                             text = "Delivery Completed • Rate Rider",
@@ -195,8 +199,11 @@ fun LiveTrackingScreen(
                     .fillMaxSize()
                     .padding(innerPadding)
                     .navigationBarsPadding(),
-                contentPadding = PaddingValues(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                contentPadding = PaddingValues(
+                    horizontal = BksUiTokens.ScreenHorizontalPadding,
+                    vertical = 14.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(BksUiTokens.CardSpacing)
             ) {
                 item {
                     val pickupHub = savedAddresses.find {

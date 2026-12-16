@@ -12,14 +12,18 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -95,10 +99,12 @@ import com.example.bks.models.OfferCoupon
 import com.example.bks.models.ServiceType
 import com.example.bks.models.icon
 import com.example.bks.ui.components.BksCustomerBottomBar
+import com.example.bks.ui.components.BksGlassCard
+import com.example.bks.ui.components.BksGlassTone
 import com.example.bks.ui.components.BksMiniRouteThumbnail
 import com.example.bks.ui.components.BksOrderStatusPill
 import com.example.bks.ui.components.BksPromoBikeIllustration
-import com.example.bks.ui.components.BksServiceIllustrationBadge
+import com.example.bks.ui.components.BksUiTokens
 import com.example.bks.ui.components.BksWingEmblem
 import com.example.bks.ui.components.CustomerBottomTab
 import com.example.bks.ui.theme.BksBlack
@@ -144,8 +150,8 @@ fun HomeScreen(
     val featuredOffer = remember(uiState.offers) {
         uiState.offers.firstOrNull()
     }
-    val highlightOffers = remember(uiState.offers) {
-        uiState.offers.filter { it.code == "BKSJSR" || it.code == "AUTOBIZ" }
+    val highlightOffers = remember(uiState.offers, featuredOffer) {
+        uiState.offers.filter { it.id != featuredOffer?.id }
     }
     val recentBookings = remember(uiState.orders) {
         val ongoing = uiState.orders.firstOrNull { it.status.isOngoing }
@@ -186,7 +192,7 @@ fun HomeScreen(
 
             // B. PICKUP & DROP BOOKING CARD
             item {
-                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                Column(modifier = Modifier.padding(horizontal = BksUiTokens.ScreenHorizontalPadding)) {
                     PickupDropBookingCard(
                         pickupText = if (uiState.hasSelectedPickupOnHome) {
                             uiState.pickupAddress.shortCityDisplay
@@ -220,15 +226,15 @@ fun HomeScreen(
             item {
                 JamshedpurExpressPromoBanner(
                     onBookNowClick = { onServiceSelected(ServiceType.BIKE_DELIVERY) },
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier.padding(horizontal = BksUiTokens.ScreenHorizontalPadding)
                 )
             }
 
             // E. CHOOSE A SERVICE
             item {
                 Column(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.padding(horizontal = BksUiTokens.ScreenHorizontalPadding),
+                    verticalArrangement = Arrangement.spacedBy(BksUiTokens.CardSpacing)
                 ) {
                     HomeSectionHeader(
                         title = "Choose a Service",
@@ -402,16 +408,21 @@ private fun HomeTopHeader(
             .fillMaxWidth()
             .background(colors.background)
             .statusBarsPadding()
-            .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 2.dp)
+            .padding(
+                start = BksUiTokens.ScreenHorizontalPadding,
+                end = BksUiTokens.ScreenHorizontalPadding,
+                top = 6.dp,
+                bottom = 2.dp
+            )
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(BksUiTokens.CardCornerRadius),
             color = bannerSurface,
             shadowElevation = 6.dp,
             border = BorderStroke(
                 width = 1.dp,
-                color = if (colors.isDark) colors.border else Color(0xFFE9ECF2)
+                color = if (colors.isDark) colors.gold.copy(alpha = 0.25f) else Color(0xFFE3E7F0)
             )
         ) {
             Box(
@@ -665,17 +676,14 @@ private fun PickupDropBookingCard(
         label = "book_delivery_scale"
     )
 
-    Surface(
+    BksGlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = colors.surface,
-        border = if (colors.isDark) BorderStroke(1.dp, colors.border) else null,
-        shadowElevation = if (colors.isDark) 0.dp else 6.dp
+        tone = BksGlassTone.NEUTRAL,
+        cornerRadius = BksUiTokens.CardCornerRadius,
+        contentPadding = PaddingValues(BksUiTokens.CardPadding)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Pickup Location Row
@@ -899,20 +907,12 @@ private fun JamshedpurExpressPromoBanner(
 ) {
     val colors = BksTheme.colors
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(
-                Brush.horizontalGradient(
-                    colors = listOf(
-                        colors.promoDarkSurface,
-                        Color(0xFF221B0A)
-                    )
-                )
-            )
-            .clickable(onClick = onBookNowClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp)
+    BksGlassCard(
+        modifier = modifier.fillMaxWidth(),
+        tone = BksGlassTone.DARK,
+        cornerRadius = BksUiTokens.CardCornerRadius,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        onClick = onBookNowClick
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1076,6 +1076,7 @@ private fun ChooseServiceResponsiveGrid(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PremierServiceCard(
     service: DeliveryService,
@@ -1092,21 +1093,6 @@ private fun PremierServiceCard(
     )
 
     val isBike = service.type == ServiceType.BIKE_DELIVERY
-    val cardGradient = when {
-        colors.isDark && isBike -> Brush.horizontalGradient(
-            listOf(Color(0xFF1D170B), Color(0xFF2B210B))
-        )
-        colors.isDark -> Brush.horizontalGradient(
-            listOf(Color(0xFF151822), Color(0xFF231E12))
-        )
-        isBike -> Brush.horizontalGradient(
-            listOf(Color(0xFFFFFCF2), Color(0xFFFFF1C7))
-        )
-        else -> Brush.horizontalGradient(
-            listOf(Color(0xFFFCF9F0), Color(0xFFF7E9C4))
-        )
-    }
-
     val badgeLabel = if (isBike) "INSTANT • ${service.etaHint}" else "POPULAR CARGO • ${service.etaHint}"
     val featureTags = if (isBike) {
         listOf("Up to 60 kg", "Live GPS Route")
@@ -1114,172 +1100,156 @@ private fun PremierServiceCard(
         listOf("3-Wheeler Cargo", "Boxes & Bulk")
     }
 
-    Surface(
+    BksGlassCard(
         modifier = modifier
             .fillMaxWidth()
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-            }
-            .clip(RoundedCornerShape(22.dp))
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
-            ),
-        shape = RoundedCornerShape(22.dp),
-        color = Color.Transparent,
-        border = BorderStroke(
-            width = 1.4.dp,
-            color = colors.gold.copy(alpha = if (colors.isDark) 0.45f else 0.65f)
-        ),
-        shadowElevation = if (colors.isDark) 0.dp else 5.dp
+            },
+        tone = BksGlassTone.GOLD,
+        cornerRadius = BksUiTokens.CardCornerRadius,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
+        onClick = onClick
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(cardGradient)
-                .padding(horizontal = 16.dp, vertical = 15.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(colors.gold.copy(alpha = 0.16f))
+                    .border(1.dp, colors.gold.copy(alpha = 0.45f), RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.Center
             ) {
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(colors.gold.copy(alpha = 0.18f))
-                        .border(1.dp, colors.gold.copy(alpha = 0.45f), RoundedCornerShape(20.dp)),
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(colors.gold, colors.gold.copy(alpha = 0.82f))
+                            )
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(50.dp)
-                            .clip(RoundedCornerShape(15.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(colors.gold, colors.gold.copy(alpha = 0.82f))
-                                )
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = service.type.icon(),
-                            contentDescription = service.title,
-                            tint = colors.onGold,
-                            modifier = Modifier.size(29.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = service.type.icon(),
+                        contentDescription = service.title,
+                        tint = colors.onGold,
+                        modifier = Modifier.size(26.dp)
+                    )
                 }
+            }
 
-                Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(colors.gold.copy(alpha = if (colors.isDark) 0.22f else 0.20f))
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(colors.gold.copy(alpha = if (colors.isDark) 0.20f else 0.22f))
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = if (isBike) Icons.Rounded.Bolt else Icons.Rounded.Star,
-                            contentDescription = null,
-                            tint = colors.goldAccentText,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = badgeLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 10.sp
-                            ),
-                            color = colors.goldAccentText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
+                    Icon(
+                        imageVector = if (isBike) Icons.Rounded.Bolt else Icons.Rounded.Star,
+                        contentDescription = null,
+                        tint = colors.goldAccentText,
+                        modifier = Modifier.size(11.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = service.title,
-                        style = MaterialTheme.typography.titleMedium.copy(
+                        text = badgeLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 18.sp
+                            fontSize = 10.sp
                         ),
-                        color = colors.textPrimary,
+                        color = colors.goldAccentText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
 
-                    Text(
-                        text = service.subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                Text(
+                    text = service.title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 17.sp
+                    ),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
 
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        featureTags.forEach { tag ->
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(colors.surface.copy(alpha = if (colors.isDark) 0.65f else 0.85f))
-                                    .border(
-                                        0.8.dp,
-                                        colors.border,
-                                        RoundedCornerShape(8.dp)
-                                    )
-                                    .padding(horizontal = 8.dp, vertical = 3.dp)
-                            ) {
-                                Text(
-                                    text = tag,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    color = colors.textPrimary,
-                                    maxLines = 1
+                Text(
+                    text = service.subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    featureTags.forEach { tag ->
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.surface.copy(alpha = if (colors.isDark) 0.65f else 0.85f))
+                                .border(
+                                    0.8.dp,
+                                    colors.border,
+                                    RoundedCornerShape(8.dp)
                                 )
-                            }
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = tag,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                color = colors.textPrimary,
+                                maxLines = 1
+                            )
                         }
                     }
                 }
+            }
 
-                Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(8.dp))
 
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = colors.gold,
-                    shadowElevation = if (colors.isDark) 0.dp else 2.dp
+            Surface(
+                shape = RoundedCornerShape(13.dp),
+                color = colors.gold,
+                shadowElevation = if (colors.isDark) 0.dp else 2.dp
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Book",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.ExtraBold
-                            ),
-                            color = colors.onGold
-                        )
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
-                            tint = colors.onGold,
-                            modifier = Modifier.size(14.dp)
-                        )
-                    }
+                    Text(
+                        text = "Book",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.ExtraBold
+                        ),
+                        color = colors.onGold
+                    )
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        tint = colors.onGold,
+                        modifier = Modifier.size(14.dp)
+                    )
                 }
             }
         }
@@ -1292,28 +1262,20 @@ private fun ActiveOrderHighlightCard(
     onTrackClick: () -> Unit
 ) {
     val colors = BksTheme.colors
-    val cardBg = if (colors.isDark) colors.surface else Color(0xFFFFF9E6)
 
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onTrackClick),
-        shape = RoundedCornerShape(18.dp),
-        color = cardBg,
-        border = BorderStroke(1.dp, colors.gold.copy(alpha = 0.35f)),
-        shadowElevation = if (colors.isDark) 0.dp else 3.dp
+    BksGlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        tone = BksGlassTone.GOLD,
+        cornerRadius = BksUiTokens.CardCornerRadius,
+        contentPadding = PaddingValues(BksUiTokens.CompactCardPadding),
+        onClick = onTrackClick
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             BksMiniRouteThumbnail(
-                modifier = Modifier
-                    .width(88.dp)
-                    .height(82.dp)
+                modifier = Modifier.size(78.dp)
             )
 
             Spacer(modifier = Modifier.width(12.dp))
@@ -1417,16 +1379,14 @@ private fun SpecialOfferBannerCard(
 ) {
     val colors = BksTheme.colors
 
-    Surface(
+    BksGlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = colors.promoDarkSurface,
-        shadowElevation = if (colors.isDark) 0.dp else 4.dp
+        tone = BksGlassTone.DARK,
+        cornerRadius = BksUiTokens.CardCornerRadius,
+        contentPadding = PaddingValues(BksUiTokens.CompactCardPadding)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -1536,17 +1496,21 @@ private fun LaunchingSoonGrid(
     services: List<DeliveryService>,
     onDisabledClick: (DeliveryService) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(BksUiTokens.CardSpacing)) {
         services.chunked(2).forEach { rowItems ->
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(BksUiTokens.CardSpacing)
             ) {
                 rowItems.forEach { service ->
                     LaunchingSoonCard(
                         service = service,
                         onClick = { onDisabledClick(service) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
                     )
                 }
                 if (rowItems.size == 1) {
@@ -1565,20 +1529,15 @@ private fun LaunchingSoonCard(
 ) {
     val colors = BksTheme.colors
 
-    Surface(
-        modifier = modifier
-            .height(130.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.border.copy(alpha = 0.75f)),
-        shadowElevation = if (colors.isDark) 0.dp else 2.5.dp
+    BksGlassCard(
+        modifier = modifier.heightIn(min = 112.dp),
+        tone = BksGlassTone.NEUTRAL,
+        cornerRadius = BksUiTokens.CardCornerRadius,
+        contentPadding = PaddingValues(BksUiTokens.CompactCardPadding),
+        onClick = onClick
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp),
+            modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
@@ -1597,7 +1556,7 @@ private fun LaunchingSoonCard(
                         imageVector = service.type.icon(),
                         contentDescription = service.title,
                         tint = colors.textPrimary.copy(alpha = 0.78f),
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                 }
 
@@ -1616,7 +1575,7 @@ private fun LaunchingSoonCard(
                     )
                     Spacer(modifier = Modifier.width(3.dp))
                     Text(
-                        text = "COMING SOON",
+                        text = "SOON",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 8.5.sp,
                             fontWeight = FontWeight.Bold
@@ -1625,6 +1584,8 @@ private fun LaunchingSoonCard(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(10.dp))
 
             Column {
                 Text(
@@ -1684,14 +1645,18 @@ private fun OffersHighlightsRow(
     onOfferClick: (OfferCoupon) -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Max),
+        horizontalArrangement = Arrangement.spacedBy(BksUiTokens.CardSpacing)
     ) {
         offers.take(2).forEach { offer ->
             OfferHighlightCard(
                 offer = offer,
                 onClick = { onOfferClick(offer) },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
             )
         }
     }
@@ -1704,22 +1669,16 @@ private fun OfferHighlightCard(
     modifier: Modifier = Modifier
 ) {
     val colors = BksTheme.colors
-    val cardBg = if (colors.isDark) colors.goldContainer else Color(0xFFFFF9E8)
 
-    Surface(
-        modifier = modifier
-            .height(166.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = cardBg,
-        border = BorderStroke(1.dp, colors.gold.copy(alpha = 0.35f)),
-        shadowElevation = if (colors.isDark) 0.dp else 2.5.dp
+    BksGlassCard(
+        modifier = modifier.heightIn(min = 132.dp),
+        tone = BksGlassTone.GOLD,
+        cornerRadius = BksUiTokens.CardCornerRadius,
+        contentPadding = PaddingValues(BksUiTokens.CompactCardPadding),
+        onClick = onClick
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp),
+            modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Column {
@@ -1797,6 +1756,8 @@ private fun OfferHighlightCard(
                 )
             }
 
+            Spacer(modifier = Modifier.height(10.dp))
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1845,20 +1806,15 @@ private fun RecentBookingHomeCard(
 ) {
     val colors = BksTheme.colors
 
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = colors.surface,
-        border = if (colors.isDark) BorderStroke(1.dp, colors.border) else null,
-        shadowElevation = if (colors.isDark) 0.dp else 4.dp
+    BksGlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        tone = BksGlassTone.NEUTRAL,
+        cornerRadius = BksUiTokens.CardCornerRadius,
+        contentPadding = PaddingValues(BksUiTokens.CompactCardPadding),
+        onClick = onClick
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(

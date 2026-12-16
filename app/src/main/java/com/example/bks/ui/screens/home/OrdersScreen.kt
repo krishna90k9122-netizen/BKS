@@ -37,6 +37,7 @@ import com.example.bks.ui.components.BksCustomerBottomBar
 import com.example.bks.ui.components.BksOrderSummaryCard
 import com.example.bks.ui.components.BksSurfaceCard
 import com.example.bks.ui.components.BksTopBar
+import com.example.bks.ui.components.BksUiTokens
 import com.example.bks.ui.components.CustomerBottomTab
 import com.example.bks.ui.theme.BksTheme
 
@@ -72,7 +73,10 @@ fun OrdersScreen(
                 .padding(innerPadding)
         ) {
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                contentPadding = PaddingValues(
+                    horizontal = BksUiTokens.ScreenHorizontalPadding,
+                    vertical = 12.dp
+                ),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(OrderHistoryFilter.entries) { filter ->
@@ -102,7 +106,7 @@ fun OrdersScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(24.dp),
+                        .padding(BksUiTokens.ScreenHorizontalPadding),
                     contentAlignment = Alignment.Center
                 ) {
                     BksSurfaceCard(modifier = Modifier.fillMaxWidth()) {
@@ -134,8 +138,11 @@ fun OrdersScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(
+                        horizontal = BksUiTokens.ScreenHorizontalPadding,
+                        vertical = 6.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(BksUiTokens.CardSpacing)
                 ) {
                     items(uiState.filteredOrders, key = { it.orderId }) { order ->
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

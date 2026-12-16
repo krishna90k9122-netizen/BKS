@@ -195,17 +195,6 @@ async function main() {
   // 4. Offer Coupons
   const coupons = [
     {
-      id: "cpn_1",
-      code: "BKS50",
-      title: "Flat ₹50 OFF",
-      description: "on your first Auto Delivery",
-      discountAmount: 50,
-      minOrderAmount: 100,
-      maxUsesPerUser: 1,
-      validUntil: "Valid all month",
-      isActive: true,
-    },
-    {
       id: "cpn_2",
       code: "BKSJSR",
       title: "Zero Convenience Fee",
@@ -236,6 +225,11 @@ async function main() {
       create: c,
     });
   }
+
+  await prisma.coupon.updateMany({
+    where: { code: "BKS50" },
+    data: { isActive: false },
+  });
 
   // 5. Default Customer & Wallet
   const demoUser = await prisma.user.upsert({

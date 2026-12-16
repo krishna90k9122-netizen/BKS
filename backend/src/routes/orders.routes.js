@@ -12,13 +12,16 @@ const TERMINAL_STATUSES = ["DELIVERED", "CANCELLED"];
 async function validateCouponForUser(couponCode, userId, baseFare) {
   if (!couponCode) return { coupon: null, error: null };
   const normalized = String(couponCode).trim().toUpperCase();
-  const coupon = await prisma.coupon.findFirst({
-    where: {
-      code: normalized,
-      isActive: true,
-      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-    },
-  });
+  const coupon =
+    normalized === "BKS50"
+      ? null
+      : await prisma.coupon.findFirst({
+          where: {
+            code: normalized,
+            isActive: true,
+            OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+          },
+        });
 
   if (!coupon) {
     return { coupon: null, error: "Invalid or expired coupon code" };
@@ -194,7 +197,7 @@ router.post("/", requireAuth, async (req, res, next) => {
                     type: "DEBIT",
                     amount: walletUsed,
                     balanceAfter: nextBalance,
-                    description: `Applied ₹${walletUsed} Welcome Bonus on #${orderCode}`,
+                    description: `Applied ₹${walletUsed} Wallet balance on #${orderCode}`,
                   },
                 },
               },
@@ -398,7 +401,7 @@ router.patch("/:orderCode/status", requireAuth, async (req, res, next) => {
                   type: "REFUND",
                   amount: existing.walletUsed,
                   balanceAfter: refundedBalance,
-                  description: `Refunded Wallet Bonus from cancelled #${existing.orderCode}`,
+                  description: `Refunded Wallet balance from cancelled #${existing.orderCode}`,
                 },
               },
             },

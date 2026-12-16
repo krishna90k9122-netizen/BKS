@@ -62,6 +62,7 @@ import com.example.bks.ui.components.BksPrimaryButton
 import com.example.bks.ui.components.BksSecondaryButton
 import com.example.bks.ui.components.BksSurfaceCard
 import com.example.bks.ui.components.BksTopBar
+import com.example.bks.ui.components.BksUiTokens
 import com.example.bks.ui.theme.BksTheme
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -107,8 +108,11 @@ fun OrderDetailsScreen(
                     .fillMaxSize()
                     .padding(innerPadding)
                     .navigationBarsPadding(),
-                contentPadding = PaddingValues(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                contentPadding = PaddingValues(
+                    horizontal = BksUiTokens.ScreenHorizontalPadding,
+                    vertical = 14.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(BksUiTokens.CardSpacing)
             ) {
                 item {
                     BksSurfaceCard(modifier = Modifier.fillMaxWidth()) {

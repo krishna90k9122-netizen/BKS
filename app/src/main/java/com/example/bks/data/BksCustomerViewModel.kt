@@ -784,7 +784,7 @@ class BksCustomerViewModel(application: Application) : AndroidViewModel(applicat
                 onResult(
                     true,
                     if (updatedOrder.walletUsed > 0) {
-                        "Order cancelled. ₹${updatedOrder.walletUsed} wallet bonus refunded!"
+                        "Order cancelled. ₹${updatedOrder.walletUsed} wallet balance refunded!"
                     } else {
                         "Order #$orderId cancelled"
                     }

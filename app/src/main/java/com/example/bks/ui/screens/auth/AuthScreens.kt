@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,7 +29,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.LocationOn
@@ -67,8 +67,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.bks.ui.components.BksBrandLockup
+import com.example.bks.ui.components.BksGlassCard
+import com.example.bks.ui.components.BksGlassTone
 import com.example.bks.ui.components.BksPrimaryButton
 import com.example.bks.ui.components.BksSurfaceCard
+import com.example.bks.ui.components.BksUiTokens
 import com.example.bks.ui.components.BksWingEmblem
 import com.example.bks.ui.theme.BksTheme
 import com.example.bks.utils.InputValidation
@@ -109,7 +112,10 @@ fun LoginScreen(
             .navigationBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp)
+            .padding(
+                horizontal = BksUiTokens.ScreenHorizontalPadding,
+                vertical = 16.dp
+            )
     ) {
         if (onBackClick != null) {
             IconButton(
@@ -131,21 +137,12 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(6.dp))
         }
 
-        // Attractive Hero Card with BKS Emblem + Welcome Bonus Badge
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFF13161E),
-                            Color(0xFF1F2430)
-                        )
-                    )
-                )
-                .border(1.dp, colors.gold.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
-                .padding(20.dp)
+        // Attractive Glassmorphic Hero Card with BKS Emblem + Welcome Bonus Badge
+        BksGlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            tone = BksGlassTone.DARK,
+            cornerRadius = BksUiTokens.CardCornerRadius,
+            contentPadding = PaddingValues(18.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
@@ -166,33 +163,9 @@ fun LoginScreen(
                                 color = colors.gold
                             )
                             Text(
-                                text = "Bike • Auto • Express",
+                                text = "Fast Bike & Auto Delivery",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color(0xFFB7C0CE)
-                            )
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = colors.gold.copy(alpha = 0.18f),
-                        border = BorderStroke(1.dp, colors.gold.copy(alpha = 0.7f))
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CardGiftcard,
-                                contentDescription = null,
-                                tint = colors.gold,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "₹50 BONUS",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = colors.gold
                             )
                         }
                     }
@@ -212,7 +185,7 @@ fun LoginScreen(
                     text = when {
                         !isOtpMode -> "Sign in quickly with your registered email or mobile number and password."
                         isResetMode -> "Verify your registered email via OTP to choose a fresh password."
-                        else -> "Register once with Email OTP and get ₹50 Welcome Bonus in your BKS Wallet."
+                        else -> "Register once with Email OTP for fast parcel deliveries across Jamshedpur."
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color(0xFFD0D6E0)
@@ -222,7 +195,7 @@ fun LoginScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    listOf("₹50 Bonus", "Direct Book Now", "Rider App Bill").forEach { tag ->
+                    listOf("Fast Pickup", "Direct Book Now", "Rider App Bill").forEach { tag ->
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
@@ -439,32 +412,6 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                if (!isResetMode) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.goldContainer)
-                            .border(1.dp, colors.gold.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.CardGiftcard,
-                            contentDescription = null,
-                            tint = colors.goldAccentText,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Register now & get ₹50 Welcome Bonus in your BKS Wallet!",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.goldAccentText
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
-
                 Text(
                     text = "We will send a 4-digit verification code to your email.",
                     style = MaterialTheme.typography.bodySmall,
@@ -511,7 +458,7 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "New user? Register & get ₹50 bonus →",
+                    text = "New user? Register with Email OTP →",
                     style = MaterialTheme.typography.labelLarge,
                     color = colors.goldAccentText
                 )
@@ -543,27 +490,27 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(colors.surface)
-                .border(1.dp, colors.border, RoundedCornerShape(14.dp))
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
+        BksSurfaceCard(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(BksUiTokens.CompactCardPadding)
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Security,
-                contentDescription = null,
-                tint = colors.success,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = "By continuing, you agree to BKS Jamshedpur Terms of Service & Privacy Policy.",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Security,
+                    contentDescription = null,
+                    tint = colors.success,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "By continuing, you agree to BKS Jamshedpur Terms of Service & Privacy Policy.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary
+                )
+            }
         }
     }
 }
@@ -601,7 +548,10 @@ fun OtpVerificationScreen(
             .navigationBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp)
+            .padding(
+                horizontal = BksUiTokens.ScreenHorizontalPadding,
+                vertical = 18.dp
+            )
     ) {
         IconButton(
             onClick = onBackClick,
@@ -782,7 +732,10 @@ fun ProfileSetupScreen(
             .navigationBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp)
+            .padding(
+                horizontal = BksUiTokens.ScreenHorizontalPadding,
+                vertical = 18.dp
+            )
     ) {
         Spacer(modifier = Modifier.height(12.dp))
         BksBrandLockup(showTagline = false)
@@ -1044,7 +997,7 @@ fun ProfileSetupScreen(
         Spacer(modifier = Modifier.height(26.dp))
 
         BksPrimaryButton(
-            text = if (isLoading) "Saving Account..." else "Continue & Claim ₹50 Bonus",
+            text = if (isLoading) "Saving Account..." else "Continue & Complete Setup",
             enabled = isProfileFormValid,
             isLoading = isLoading,
             trailingIcon = Icons.AutoMirrored.Rounded.ArrowForward,

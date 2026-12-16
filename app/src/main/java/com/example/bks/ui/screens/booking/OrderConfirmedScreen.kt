@@ -37,6 +37,7 @@ import com.example.bks.models.MockOrder
 import com.example.bks.ui.components.BksPrimaryButton
 import com.example.bks.ui.components.BksSecondaryButton
 import com.example.bks.ui.components.BksSurfaceCard
+import com.example.bks.ui.components.BksUiTokens
 import com.example.bks.ui.components.BookingSummaryRow
 import com.example.bks.ui.theme.BksTheme
 
@@ -65,7 +66,7 @@ fun OrderConfirmedScreen(
             .background(colors.background)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(24.dp),
+            .padding(BksUiTokens.ScreenHorizontalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -130,7 +131,7 @@ fun OrderConfirmedScreen(
                 BookingSummaryRow(label = "Total Bill", value = order.formattedFare)
                 if (order.walletUsed > 0) {
                     BookingSummaryRow(
-                        label = "Wallet Bonus Used",
+                        label = "Wallet Used",
                         value = "-₹${order.walletUsed}",
                         highlightValue = true
                     )

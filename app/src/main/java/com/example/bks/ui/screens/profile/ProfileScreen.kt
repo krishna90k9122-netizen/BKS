@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,15 +30,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.BrightnessAuto
-import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.LocalOffer
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
@@ -66,15 +65,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.bks.data.CustomerUiState
 import com.example.bks.ui.components.BksCustomerBottomBar
+import com.example.bks.ui.components.BksGlassCard
+import com.example.bks.ui.components.BksGlassTone
 import com.example.bks.ui.components.BksSurfaceCard
 import com.example.bks.ui.components.BksTopBar
+import com.example.bks.ui.components.BksUiTokens
 import com.example.bks.ui.components.CustomerBottomTab
 import com.example.bks.ui.theme.BksTheme
 import com.example.bks.ui.theme.BksThemeMode
@@ -94,8 +94,6 @@ fun ProfileScreen(
 )
    {
     val colors = BksTheme.colors
-    @Suppress("DEPRECATION")
-    val clipboardManager = LocalClipboardManager.current
     var showEditProfile by remember { mutableStateOf(false) }
     var showWalletDialog by remember { mutableStateOf(false) }
     var showBillingInfoDialog by remember { mutableStateOf(false) }
@@ -103,11 +101,6 @@ fun ProfileScreen(
     var showOffersDialog by remember { mutableStateOf(false) }
     var showSupportDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
-    var referralCopied by remember { mutableStateOf(false) }
-
-    val referralCode = remember(uiState.customer.id) {
-        "BKS" + uiState.customer.id.filter { it.isLetterOrDigit() }.takeLast(5).uppercase().ifBlank { "BONUS50" }
-    }
 
     Scaffold(
         containerColor = colors.background,
@@ -128,8 +121,11 @@ fun ProfileScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(
+                horizontal = BksUiTokens.ScreenHorizontalPadding,
+                vertical = 14.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(BksUiTokens.CardSpacing)
         ) {
             // Customer Header Card
             item {
@@ -211,216 +207,83 @@ fun ProfileScreen(
             // Account Stats Row
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(BksUiTokens.CardSpacing)
                 ) {
                     ProfileStatTile(
                         value = "${uiState.orders.size}",
                         label = "Bookings",
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                         onClick = onOpenOrders
                     )
                     ProfileStatTile(
                         value = "₹${uiState.walletBalance}",
-                        label = "Wallet Bonus",
+                        label = "Wallet",
                         highlight = true,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                         onClick = { showWalletDialog = true }
                     )
                 }
             }
 
-            // Welcome Bonus & Refer Banner
+            // 2x2 Quick Shortcuts Grid
             item {
-                BksSurfaceCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    containerColor = colors.goldContainer,
-                    borderColor = colors.gold.copy(alpha = 0.6f)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(colors.gold),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CardGiftcard,
-                                contentDescription = null,
-                                tint = colors.onGold,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "₹50 Welcome Bonus & Referrals",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = colors.goldAccentText
-                            )
-                            Text(
-                                text = "Bonus auto-deducts from your delivery bill. Share your BKS code with friends:",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textSecondary
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(BksUiTokens.CardSpacing)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(colors.surface)
-                            .border(1.dp, colors.border, RoundedCornerShape(10.dp))
-                            .clickable {
-                                clipboardManager.setText(AnnotatedString(referralCode))
-                                referralCopied = true
-                            }
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Referral Code: $referralCode",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = colors.textPrimary
-                        )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.ContentCopy,
-                                contentDescription = "Copy",
-                                tint = colors.goldAccentText,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = if (referralCopied) "Copied!" else "Copy",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (referralCopied) colors.success else colors.goldAccentText
-                            )
-                        }
-                    }
-                }
-            }
-
-            // 2x2 Quick Shortcuts Grid
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            .height(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.spacedBy(BksUiTokens.CardSpacing)
                     ) {
                         ProfileQuickGridCard(
                             icon = Icons.Rounded.AccountBalanceWallet,
                             title = "BKS Wallet",
-                            subtitle = "₹${uiState.walletBalance} bonus • Passbook",
-                            modifier = Modifier.weight(1f),
+                            subtitle = "₹${uiState.walletBalance} • Passbook",
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
                             onClick = { showWalletDialog = true }
                         )
                         ProfileQuickGridCard(
                             icon = Icons.Rounded.LocalOffer,
                             title = "Offers & Deals",
                             subtitle = "${uiState.offers.size} active coupons",
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
                             onClick = { showOffersDialog = true }
                         )
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.spacedBy(BksUiTokens.CardSpacing)
                     ) {
                         ProfileQuickGridCard(
                             icon = Icons.Rounded.History,
                             title = "My Deliveries",
                             subtitle = "${uiState.orders.size} total orders",
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
                             onClick = onOpenOrders
                         )
                         ProfileQuickGridCard(
                             icon = Icons.Rounded.SupportAgent,
                             title = "24/7 Support",
                             subtitle = "Raise or view tickets",
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
                             onClick = { showSupportDialog = true }
                         )
-                    }
-                }
-            }
-
-            // Theme Settings Card (Light / Dark / System Default)
-            item {
-                BksSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.Palette,
-                            contentDescription = null,
-                            tint = colors.goldAccentText,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text(
-                                text = "Theme Settings",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.textPrimary
-                            )
-                            Text(
-                                text = "Applies immediately across the entire app",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textSecondary
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        BksThemeMode.entries.forEach { mode ->
-                            val selected = mode == uiState.themeMode
-                            val modeIcon = when (mode) {
-                                BksThemeMode.LIGHT -> Icons.Rounded.LightMode
-                                BksThemeMode.DARK -> Icons.Rounded.DarkMode
-                                BksThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
-                            }
-                            Surface(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable { onSelectThemeMode(mode) },
-                                shape = RoundedCornerShape(14.dp),
-                                color = if (selected) colors.goldContainer else colors.background,
-                                border = BorderStroke(
-                                    width = if (selected) 1.5.dp else 1.dp,
-                                    color = if (selected) colors.gold else colors.border
-                                )
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Icon(
-                                        imageVector = modeIcon,
-                                        contentDescription = mode.label,
-                                        tint = if (selected) colors.goldAccentText else colors.textSecondary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        text = if (mode == BksThemeMode.SYSTEM) "System" else mode.label,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = if (selected) colors.goldAccentText else colors.textPrimary,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -449,7 +312,7 @@ fun ProfileScreen(
                     ProfileMenuItem(
                         icon = Icons.Rounded.Settings,
                         title = "Settings",
-                        subtitle = "Alerts & preferences",
+                        subtitle = "Theme (Light / Dark) & order alerts",
                         onClick = { showSettingsDialog = true },
                         showBottomSpacing = false
                     )
@@ -514,7 +377,7 @@ fun ProfileScreen(
             onDismissRequest = { showWalletDialog = false },
             containerColor = colors.surface,
             titleContentColor = colors.textPrimary,
-            title = { Text("BKS Wallet (Welcome Bonus)") },
+            title = { Text("BKS Wallet") },
             text = {
                 Column(
                     modifier = Modifier
@@ -531,7 +394,7 @@ fun ProfileScreen(
                             .padding(14.dp)
                     ) {
                         Text(
-                            text = "Available Bonus Balance",
+                            text = "Available Balance",
                             style = MaterialTheme.typography.labelMedium,
                             color = colors.textSecondary
                         )
@@ -542,7 +405,7 @@ fun ProfileScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Every new account receives ₹50 Welcome Bonus. Wallet deducts automatically from your delivery bill; remaining amount settles in the Rider App.",
+                            text = "Available BKS Wallet balance deducts automatically from your delivery bill; remaining amount settles in the Rider App.",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
                         )
@@ -550,7 +413,7 @@ fun ProfileScreen(
 
                     if (uiState.walletTransactions.isNotEmpty()) {
                         Text(
-                            text = "Bonus & Bill Passbook",
+                            text = "Wallet Passbook",
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.textPrimary
                         )
@@ -615,7 +478,7 @@ fun ProfileScreen(
                         color = colors.textPrimary
                     )
                     Text(
-                        text = "• Tap Book Now to confirm immediately. Available BKS Wallet Welcome Bonus deducts automatically.",
+                        text = "• Tap Book Now to confirm immediately. Any available BKS Wallet balance deducts automatically.",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textPrimary
                     )
@@ -648,7 +511,7 @@ fun ProfileScreen(
                         color = colors.textPrimary
                     )
                     Text(
-                        text = "• Wallet Refund Protection: If an ongoing order is cancelled before delivery, any deducted BKS Wallet Bonus is refunded automatically to your wallet.",
+                        text = "• Wallet Refund Protection: If an ongoing order is cancelled before delivery, any deducted wallet balance is refunded automatically to your wallet.",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textPrimary
                     )
@@ -871,27 +734,42 @@ fun ProfileScreen(
                         )
                     }
 
+                    HorizontalDivider(color = colors.border)
+
                     Text(
-                        text = "Appearance",
+                        text = "Theme (Light / Dark)",
                         style = MaterialTheme.typography.titleSmall,
                         color = colors.textPrimary
                     )
                     BksThemeMode.entries.forEach { mode ->
+                        val selected = mode == uiState.themeMode
+                        val modeIcon = when (mode) {
+                            BksThemeMode.LIGHT -> Icons.Rounded.LightMode
+                            BksThemeMode.DARK -> Icons.Rounded.DarkMode
+                            BksThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
+                        }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (selected) colors.goldContainer else colors.background)
+                                .border(
+                                    1.dp,
+                                    if (selected) colors.gold else colors.border,
+                                    RoundedCornerShape(12.dp)
+                                )
                                 .clickable { onSelectThemeMode(mode) }
-                                .padding(vertical = 4.dp),
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            RadioButton(
-                                selected = mode == uiState.themeMode,
-                                onClick = { onSelectThemeMode(mode) },
-                                colors = RadioButtonDefaults.colors(selectedColor = colors.gold)
+                            Icon(
+                                imageVector = modeIcon,
+                                contentDescription = mode.label,
+                                tint = if (selected) colors.goldAccentText else colors.textSecondary,
+                                modifier = Modifier.size(18.dp)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Column {
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = mode.label,
                                     style = MaterialTheme.typography.bodyMedium,
@@ -903,6 +781,11 @@ fun ProfileScreen(
                                     color = colors.textSecondary
                                 )
                             }
+                            RadioButton(
+                                selected = selected,
+                                onClick = { onSelectThemeMode(mode) },
+                                colors = RadioButtonDefaults.colors(selectedColor = colors.gold)
+                            )
                         }
                     }
                 }
@@ -925,10 +808,10 @@ private fun ProfileStatTile(
     onClick: () -> Unit
 ) {
     val colors = BksTheme.colors
-    BksSurfaceCard(
+    BksGlassCard(
         modifier = modifier,
-        containerColor = if (highlight) colors.goldContainer else colors.surface,
-        borderColor = if (highlight) colors.gold else colors.border,
+        tone = if (highlight) BksGlassTone.GOLD else BksGlassTone.NEUTRAL,
+        contentPadding = PaddingValues(BksUiTokens.CompactCardPadding),
         onClick = onClick
     ) {
         Column(
@@ -962,6 +845,7 @@ private fun ProfileQuickGridCard(
     val colors = BksTheme.colors
     BksSurfaceCard(
         modifier = modifier,
+        contentPadding = PaddingValues(BksUiTokens.CompactCardPadding),
         onClick = onClick
     ) {
         Box(

@@ -37,7 +37,7 @@ enum class PaymentMethod(val label: String, val subtitle: String) {
     CASH("Pay to Rider (Rider App)", "Bill settled directly with rider on delivery"),
     UPI("Rider App UPI", "Pay via Rider App UPI at delivery"),
     CARD("Rider App Settlement", "Pay rider upon parcel completion"),
-    WALLET("BKS Wallet Bonus", "₹50 Welcome Bonus auto-applied to bill")
+    WALLET("BKS Wallet", "Wallet balance auto-applied to bill")
 }
 
 data class MockOrder(
