@@ -39,10 +39,8 @@ import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Phone
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.AlertDialog
@@ -102,7 +100,6 @@ fun LiveTrackingScreen(
     val colors = BksTheme.colors
     val context = LocalContext.current
     val timeline = OrderStatus.trackingTimelineSteps
-    var autoSimulate by remember { mutableStateOf(false) }
     var showCancelDialog by remember { mutableStateOf(false) }
     var showChatDialog by remember { mutableStateOf(false) }
 
@@ -112,24 +109,13 @@ fun LiveTrackingScreen(
         timeline.indexOf(order.status).coerceAtLeast(0)
     }
 
-    // Sync initial order & chat messages from backend + poll while ongoing
+    // Sync initial order, live rider GPS & chat messages from backend + poll every 5s while ongoing
     LaunchedEffect(order?.orderId, order?.status) {
         if (order != null) {
             onRefreshOrder()
             while (order.status.isOngoing) {
-                delay(6000)
+                delay(5000)
                 onRefreshOrder()
-            }
-        }
-    }
-
-    LaunchedEffect(autoSimulate, order?.status) {
-        if (autoSimulate && order != null && currentStepIndex < timeline.lastIndex) {
-            delay(2600)
-            val nextStatus = timeline[currentStepIndex + 1]
-            onUpdateStatus(order.orderId, nextStatus)
-            if (nextStatus == OrderStatus.DELIVERED) {
-                autoSimulate = false
             }
         }
     }
@@ -267,81 +253,53 @@ fun LiveTrackingScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "Live Route Preview",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.textMuted,
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.weight(1f)
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Surface(
+                            ) {
+                                Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .clickable(
-                                            enabled = currentStepIndex < timeline.lastIndex
-                                        ) {
-                                            autoSimulate = !autoSimulate
-                                        },
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = if (autoSimulate) colors.gold else colors.surface,
-                                    border = BorderStroke(1.dp, colors.border)
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(if (order.status.isOngoing) Color(0xFF22C55E) else colors.gold)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (order.status == OrderStatus.BOOKING_CONFIRMED) {
+                                        "Searching nearby online BKS Rider..."
+                                    } else if (order.riderLat != null && order.riderLng != null) {
+                                        "Live synced with BKS Rider App"
+                                    } else {
+                                        "Synced with Rider App • Auto-updating"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.textSecondary
+                                )
+                            }
+                            Surface(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { onRefreshOrder() },
+                                shape = RoundedCornerShape(8.dp),
+                                color = colors.surface,
+                                border = BorderStroke(1.dp, colors.border)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(
-                                            imageVector = if (autoSimulate) {
-                                                Icons.Rounded.Pause
-                                            } else {
-                                                Icons.Rounded.PlayArrow
-                                            },
-                                            contentDescription = null,
-                                            tint = if (autoSimulate) colors.onGold else colors.goldAccentText,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(3.dp))
-                                        Text(
-                                            text = if (autoSimulate) "Pause" else "Simulate",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = if (autoSimulate) colors.onGold else colors.goldAccentText
-                                        )
-                                    }
-                                }
-
-                                Surface(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .clickable(
-                                            enabled = currentStepIndex < timeline.lastIndex
-                                        ) {
-                                            autoSimulate = false
-                                            onUpdateStatus(
-                                                order.orderId,
-                                                timeline[currentStepIndex + 1]
-                                            )
-                                        },
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = colors.surface,
-                                    border = BorderStroke(1.dp, colors.border)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.SkipNext,
-                                            contentDescription = null,
-                                            tint = colors.textPrimary,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(3.dp))
-                                        Text(
-                                            text = "Next",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = colors.textPrimary
-                                        )
-                                    }
+                                    Icon(
+                                        imageVector = Icons.Rounded.Refresh,
+                                        contentDescription = "Refresh",
+                                        tint = colors.goldAccentText,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(3.dp))
+                                    Text(
+                                        text = "Refresh",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.goldAccentText
+                                    )
                                 }
                             }
                         }

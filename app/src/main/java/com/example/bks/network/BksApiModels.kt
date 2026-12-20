@@ -146,7 +146,9 @@ data class RiderDto(
     val name: String,
     val phone: String,
     val vehicleInfo: String,
-    val rating: Float = 4.9f
+    val rating: Float = 4.9f,
+    val currentLat: Double? = null,
+    val currentLng: Double? = null
 )
 
 data class OrderDto(
@@ -430,6 +432,8 @@ fun OrderDto.toDomain(): MockOrder {
         riderVehicle = rider?.vehicleInfo ?: "BKS Jamshedpur Fleet",
         riderPhone = rider?.phone ?: "+91 657-000-0100",
         riderRating = rider?.rating ?: 4.9f,
+        riderLat = rider?.currentLat,
+        riderLng = rider?.currentLng,
         customerRating = customerRating,
         customerReview = customerReview
     )

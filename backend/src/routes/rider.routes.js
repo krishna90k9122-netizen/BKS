@@ -12,6 +12,7 @@ const {
   serializeRiderOrder,
   expireStaleDispatchAttempts,
   dispatchOrderToNearbyRiders,
+  assignWaitingOrdersToRider,
 } = require("../utils/riderDispatch");
 
 const router = express.Router();
@@ -489,6 +490,7 @@ router.post("/location", requireRiderAuth, async (req, res, next) => {
 router.get("/orders/offers", requireRiderAuth, async (req, res, next) => {
   try {
     await expireStaleDispatchAttempts();
+    await assignWaitingOrdersToRider(req.rider);
 
     const now = Date.now();
     const attempts = await prisma.orderDispatchAttempt.findMany({

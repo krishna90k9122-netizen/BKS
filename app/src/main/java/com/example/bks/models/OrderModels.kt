@@ -70,6 +70,8 @@ data class MockOrder(
     val riderVehicle: String,
     val riderPhone: String,
     val riderRating: Float = 4.9f,
+    val riderLat: Double? = null,
+    val riderLng: Double? = null,
     val customerRating: Int? = null,
     val customerReview: String? = null
 ) {

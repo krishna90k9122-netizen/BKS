@@ -2,8 +2,8 @@ const prisma = require("../lib/prisma");
 const { sendPushToRider } = require("./fcmPush");
 
 const DEFAULT_COMMISSION_PERCENT = Number(process.env.PLATFORM_COMMISSION_PERCENT || 15);
-const DEFAULT_MAX_RADIUS_KM = Number(process.env.DISPATCH_RADIUS_KM || 5);
-const DEFAULT_OFFER_TTL_SEC = Number(process.env.DISPATCH_OFFER_TTL_SEC || 30);
+const DEFAULT_MAX_RADIUS_KM = Number(process.env.DISPATCH_RADIUS_KM || 25);
+const DEFAULT_OFFER_TTL_SEC = Number(process.env.DISPATCH_OFFER_TTL_SEC || 45);
 
 function toRad(deg) {
   return (deg * Math.PI) / 180;
@@ -243,6 +243,93 @@ async function dispatchOrderToNearbyRiders(
   };
 }
 
+/**
+ * If a customer placed a BOOKING_CONFIRMED order before this rider went Online
+ * (or after previous offers expired), offer the oldest eligible unassigned order
+ * to this rider so no order is ever orphaned.
+ */
+async function assignWaitingOrdersToRider(rider, { offerTtlSec = DEFAULT_OFFER_TTL_SEC } = {}) {
+  if (!rider || !rider.isVerified || !rider.isOnline || rider.activeOrderId) {
+    return 0;
+  }
+
+  await expireStaleDispatchAttempts();
+
+  const waitingOrders = await prisma.order.findMany({
+    where: {
+      riderId: null,
+      status: "BOOKING_CONFIRMED",
+      serviceType: rider.serviceType,
+      dispatchAttempts: {
+        none: { riderId: rider.id },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 5,
+  });
+
+  if (!waitingOrders.length) return 0;
+
+  let created = 0;
+  for (const order of waitingOrders) {
+    const dist = haversineKm(
+      rider.currentLat,
+      rider.currentLng,
+      order.pickupLat,
+      order.pickupLng
+    );
+    if (dist !== null && dist > DEFAULT_MAX_RADIUS_KM) {
+      continue;
+    }
+
+    const expiresAt = new Date(Date.now() + offerTtlSec * 1000);
+    const split =
+      Number(order.riderEarning) > 0
+        ? { riderEarning: order.riderEarning, platformCommission: order.platformCommission }
+        : calculateCommissionSplit(order.fareAmount);
+
+    try {
+      await prisma.orderDispatchAttempt.create({
+        data: {
+          orderId: order.id,
+          riderId: rider.id,
+          status: "OFFERED",
+          distanceKm: dist ?? 1.5,
+          expiresAt,
+        },
+      });
+      await prisma.riderNotification.create({
+        data: {
+          riderId: rider.id,
+          title: `New Delivery Offer • ₹${split.riderEarning}`,
+          message: `${order.pickupArea} → ${order.dropArea} (${order.distanceKm} km)`,
+          type: "NEW_ORDER_OFFER",
+          isUnread: true,
+        },
+      });
+      sendPushToRider(rider.id, {
+        title: `New Order • ₹${split.riderEarning}`,
+        body: `${order.pickupArea} → ${order.dropArea}`,
+        channelId: "bks_rider_incoming_order",
+        highPriority: true,
+        data: {
+          type: "NEW_ORDER_OFFER",
+          orderCode: order.orderCode,
+          riderEarning: split.riderEarning,
+          pickupArea: order.pickupArea,
+          dropArea: order.dropArea,
+          expiresAt: expiresAt.toISOString(),
+        },
+      }).catch(() => {});
+      created++;
+    } catch (_err) {
+      // Ignore unique conflict if already offered concurrently
+    }
+  }
+
+  return created;
+}
+
 module.exports = {
   haversineKm,
   calculateCommissionSplit,
@@ -251,4 +338,5 @@ module.exports = {
   serializeRiderOrder,
   expireStaleDispatchAttempts,
   dispatchOrderToNearbyRiders,
+  assignWaitingOrdersToRider,
 };
