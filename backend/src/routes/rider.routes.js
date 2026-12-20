@@ -42,23 +42,14 @@ const ETA_BY_STATUS = {
 
 // ---------------- AUTH ----------------
 
-// POST /api/rider/auth/send-otp
+// POST /api/rider/auth/send-otp — Email OTP primary (no SMS cost!)
 router.post("/auth/send-otp", async (req, res, next) => {
   try {
-    const rawPhone = String(req.body.phone || "").trim();
     const rawEmail = String(req.body.email || "").trim();
+    const rawPhone = String(req.body.phone || "").trim();
 
-    if (!rawPhone && !rawEmail) {
-      return res.status(400).json({ success: false, message: "Mobile number or email is required" });
-    }
-
-    let phone = "";
-    if (rawPhone) {
-      const check = validateIndianMobile(rawPhone);
-      if (!check.valid) {
-        return res.status(400).json({ success: false, message: check.error });
-      }
-      phone = normalizePhone(check.digits);
+    if (!rawEmail && !rawPhone) {
+      return res.status(400).json({ success: false, message: "Valid email address is required" });
     }
 
     let email = "";
@@ -68,6 +59,15 @@ router.post("/auth/send-otp", async (req, res, next) => {
         return res.status(400).json({ success: false, message: check.error });
       }
       email = check.value;
+    }
+
+    let phone = "";
+    if (rawPhone) {
+      const check = validateIndianMobile(rawPhone);
+      if (!check.valid) {
+        return res.status(400).json({ success: false, message: check.error });
+      }
+      phone = normalizePhone(check.digits);
     }
 
     const demoMode = isDemoOtpEnabled();
@@ -80,24 +80,48 @@ router.post("/auth/send-otp", async (req, res, next) => {
 
     await prisma.otpSession.create({
       data: {
-        phone,
         email,
+        phone,
         otpCode,
         expiresAt: new Date(Date.now() + 5 * 60 * 1000),
       },
     });
 
+    let emailSent = false;
+    let mailErrorReason = null;
     if (email) {
-      sendEmailOtp(email, otpCode).catch(() => {});
+      try {
+        const mailResult = await sendEmailOtp(email, otpCode);
+        emailSent = Boolean(mailResult?.sent);
+        mailErrorReason = mailResult?.reason || null;
+        if (emailSent) {
+          console.log(`[BKS RIDER EMAIL OTP SENT via ${mailResult.provider || "email"}] ${email} -> ${otpCode}`);
+        } else {
+          console.log(`[BKS RIDER EMAIL OTP DEV] ${email} -> ${otpCode} (${mailErrorReason})`);
+        }
+      } catch (mailErr) {
+        mailErrorReason = mailErr.message;
+        console.error("[BKS RIDER EMAIL OTP ERROR]", mailErr.message);
+      }
     }
 
-    console.log(`[BKS RIDER OTP] ${phone || email} -> ${otpCode}`);
+    if (email && !emailSent && !demoMode) {
+      return res.status(503).json({
+        success: false,
+        message: "Unable to send OTP email right now. Check BREVO_API_KEY or SMTP settings.",
+        details: mailErrorReason,
+      });
+    }
 
     return res.json({
       success: true,
-      message: demoMode
-        ? `OTP sent (Demo OTP: ${otpCode})`
-        : `OTP sent to ${phone || email}`,
+      email,
+      emailSent,
+      message: emailSent
+        ? `OTP sent to ${email}`
+        : demoMode
+          ? `OTP ready (Dev OTP: ${otpCode})`
+          : `OTP sent to ${email || phone}`,
       expiresInSec: 300,
     });
   } catch (err) {
@@ -105,33 +129,52 @@ router.post("/auth/send-otp", async (req, res, next) => {
   }
 });
 
-// POST /api/rider/auth/verify-otp
+// POST /api/rider/auth/verify-otp — Email OTP primary (with backward-compatible phone fallback)
 router.post("/auth/verify-otp", async (req, res, next) => {
   try {
+    const rawEmail = String(req.body.email || "").trim().toLowerCase();
     const rawPhone = String(req.body.phone || "").trim();
     const otp = String(req.body.otp || "").trim();
     const fcmToken = req.body.fcmToken ? String(req.body.fcmToken).trim() : null;
 
-    const phoneCheck = validateIndianMobile(rawPhone);
-    if (!phoneCheck.valid) {
-      return res.status(400).json({ success: false, message: phoneCheck.error });
+    if (!rawEmail && !rawPhone) {
+      return res.status(400).json({ success: false, message: "Email address and 4-digit OTP are required" });
     }
+
+    let email = "";
+    if (rawEmail) {
+      const emailCheck = validateEmail(rawEmail);
+      if (!emailCheck.valid) {
+        return res.status(400).json({ success: false, message: emailCheck.error });
+      }
+      email = emailCheck.value;
+    }
+
+    let phone = "";
+    if (rawPhone) {
+      const phoneCheck = validateIndianMobile(rawPhone);
+      if (!phoneCheck.valid) {
+        return res.status(400).json({ success: false, message: phoneCheck.error });
+      }
+      phone = normalizePhone(phoneCheck.digits);
+    }
+
     if (!/^\d{4}$/.test(otp)) {
       return res.status(400).json({ success: false, message: "Valid 4-digit OTP is required" });
     }
 
-    const phone = normalizePhone(phoneCheck.digits);
     const session = await prisma.otpSession.findFirst({
       where: {
-        phone,
+        ...(email ? { email } : { phone }),
         isVerified: false,
         expiresAt: { gt: new Date() },
       },
       orderBy: { createdAt: "desc" },
     });
 
+    const emailReady = isEmailTransportConfigured();
     const demoMode = isDemoOtpEnabled();
-    const allowDemoFourDigit = demoMode && /^\d{4}$/.test(otp);
+    const allowDemoFourDigit = demoMode && !emailReady && /^\d{4}$/.test(otp);
 
     if (session && session.attempts >= 5 && !allowDemoFourDigit) {
       return res.status(429).json({
@@ -157,18 +200,25 @@ router.post("/auth/verify-otp", async (req, res, next) => {
       });
     }
 
-    let rider = await prisma.rider.findUnique({ where: { phone } });
+    let rider = email
+      ? await prisma.rider.findFirst({
+          where: { email: { equals: email, mode: "insensitive" } },
+        })
+      : await prisma.rider.findUnique({ where: { phone } });
+
     let isNewRider = false;
 
     if (!rider) {
       isNewRider = true;
       const riderCode = `BKS${Math.floor(10000 + Math.random() * 89999)}`;
       const autoVerified = AUTO_VERIFY_RIDERS();
+      const placeholderPhone = phone || `PENDING_${Date.now()}_${Math.floor(100 + Math.random() * 899)}`;
       rider = await prisma.rider.create({
         data: {
           riderCode,
           name: "New Rider",
-          phone,
+          email: email || null,
+          phone: placeholderPhone,
           serviceType: "BIKE_DELIVERY",
           vehicleInfo: "Pending Registration",
           kycStatus: autoVerified ? "VERIFIED" : "PENDING",
@@ -235,6 +285,7 @@ router.get("/profile", requireRiderAuth, async (req, res, next) => {
 router.post("/kyc", requireRiderAuth, async (req, res, next) => {
   try {
     const name = String(req.body.name || "").trim();
+    const rawPhone = String(req.body.phone || "").trim();
     const serviceType = String(req.body.serviceType || "BIKE_DELIVERY").trim().toUpperCase();
     const vehiclePlate = String(req.body.vehiclePlate || "").trim().toUpperCase();
     const vehicleModel = String(req.body.vehicleModel || "").trim();
@@ -248,6 +299,31 @@ router.post("/kyc", requireRiderAuth, async (req, res, next) => {
     const bankIfsc = req.body.bankIfsc
       ? String(req.body.bankIfsc).trim().toUpperCase()
       : req.rider.bankIfsc;
+
+    let phoneToSave = req.rider.phone;
+    if (rawPhone) {
+      const phoneCheck = validateIndianMobile(rawPhone);
+      if (!phoneCheck.valid) {
+        return res.status(400).json({ success: false, message: phoneCheck.error });
+      }
+      const normalizedPhone = normalizePhone(phoneCheck.digits);
+      const existingOwner = await prisma.rider.findUnique({
+        where: { phone: normalizedPhone },
+        select: { id: true },
+      });
+      if (existingOwner && existingOwner.id !== req.rider.id) {
+        return res.status(409).json({
+          success: false,
+          message: "This mobile number is already registered with another rider",
+        });
+      }
+      phoneToSave = normalizedPhone;
+    } else if (String(req.rider.phone || "").startsWith("PENDING_")) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid 10-digit mobile number is required",
+      });
+    }
 
     if (!ALLOWED_SERVICE_TYPES.includes(serviceType)) {
       return res.status(400).json({ success: false, message: "serviceType must be BIKE_DELIVERY or AUTO_DELIVERY" });
@@ -266,6 +342,7 @@ router.post("/kyc", requireRiderAuth, async (req, res, next) => {
       where: { id: req.rider.id },
       data: {
         name,
+        phone: phoneToSave,
         email: email || null,
         serviceType,
         vehiclePlate,

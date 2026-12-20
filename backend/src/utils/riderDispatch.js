@@ -47,7 +47,7 @@ function sanitizeRider(rider) {
     id: rider.id,
     riderCode: rider.riderCode || `BKS${String(rider.id).slice(-5).toUpperCase()}`,
     name: rider.name,
-    phone: rider.phone,
+    phone: String(rider.phone || "").startsWith("PENDING_") ? "" : rider.phone,
     email: rider.email || null,
     serviceType: rider.serviceType,
     vehicleInfo: rider.vehicleInfo,
