@@ -393,17 +393,31 @@ async function main() {
     });
   }
 
-  // 7. Riders
+  // 7. Riders (including Rider App default demo rider Krishna Gupta BKS12345)
   const rahul = await prisma.rider.upsert({
     where: { phone: "+91 91234 55120" },
-    update: {},
+    update: {
+      riderCode: "BKS10001",
+      vehiclePlate: "JH05 DQ 4821",
+      vehicleModel: "Hero Splendor+",
+      kycStatus: "VERIFIED",
+      isVerified: true,
+      isOnline: true,
+    },
     create: {
+      riderCode: "BKS10001",
       name: "Rahul Kumar",
       phone: "+91 91234 55120",
       vehicleInfo: "JH05 DQ 4821 • Hero Splendor+",
+      vehiclePlate: "JH05 DQ 4821",
+      vehicleModel: "Hero Splendor+",
       serviceType: ServiceType.BIKE_DELIVERY,
+      dlNumber: "JH05 2021 0010001",
+      rcNumber: "JH05RC100001",
+      kycStatus: "VERIFIED",
       isVerified: true,
       isAvailable: true,
+      isOnline: true,
       currentLat: 22.8012,
       currentLng: 86.1755,
       rating: 4.9,
@@ -412,16 +426,65 @@ async function main() {
 
   const santosh = await prisma.rider.upsert({
     where: { phone: "+91 94311 88920" },
-    update: {},
+    update: {
+      riderCode: "BKS10002",
+      vehiclePlate: "JH05 AB 7742",
+      vehicleModel: "Piaggio Ape Cargo",
+      kycStatus: "VERIFIED",
+      isVerified: true,
+      isOnline: true,
+    },
     create: {
+      riderCode: "BKS10002",
       name: "Santosh Yadav",
       phone: "+91 94311 88920",
       vehicleInfo: "JH05 AB 7742 • Piaggio Ape Cargo",
+      vehiclePlate: "JH05 AB 7742",
+      vehicleModel: "Piaggio Ape Cargo",
       serviceType: ServiceType.AUTO_DELIVERY,
+      dlNumber: "JH05 2020 0010002",
+      rcNumber: "JH05RC100002",
+      kycStatus: "VERIFIED",
       isVerified: true,
       isAvailable: true,
+      isOnline: true,
       currentLat: 22.7795,
       currentLng: 86.165,
+      rating: 4.8,
+    },
+  });
+
+  await prisma.rider.upsert({
+    where: { phone: "+91 90975 43210" },
+    update: {
+      riderCode: "BKS12345",
+      kycStatus: "VERIFIED",
+      isVerified: true,
+      isOnline: true,
+    },
+    create: {
+      riderCode: "BKS12345",
+      name: "Krishna Gupta",
+      phone: "+91 90975 43210",
+      email: "krishna.bksrider@gmail.com",
+      vehicleInfo: "JH05 DQ 4821 • Hero Splendor Plus",
+      vehiclePlate: "JH05 DQ 4821",
+      vehicleModel: "Hero Splendor Plus",
+      serviceType: ServiceType.BIKE_DELIVERY,
+      dlNumber: "JH05 2022 0014821",
+      rcNumber: "JH05RC998812",
+      aadhaarLast4: "4821",
+      bankAccountMasked: "HDFC •••• 4592",
+      bankIfsc: "HDFC0001824",
+      kycStatus: "VERIFIED",
+      isVerified: true,
+      isAvailable: true,
+      isOnline: true,
+      currentLat: 22.8046,
+      currentLng: 86.2029,
+      walletBalance: 842,
+      cashInHand: 240,
+      totalTrips: 12,
       rating: 4.8,
     },
   });

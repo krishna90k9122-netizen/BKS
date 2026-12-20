@@ -8,6 +8,7 @@ const ordersRoutes = require("./routes/orders.routes");
 const profileRoutes = require("./routes/profile.routes");
 const walletRoutes = require("./routes/wallet.routes");
 const supportRoutes = require("./routes/support.routes");
+const riderRoutes = require("./routes/rider.routes");
 
 const app = express();
 
@@ -29,6 +30,7 @@ app.use("/api/orders", ordersRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/wallet", walletRoutes);
 app.use("/api/support", supportRoutes);
+app.use("/api/rider", riderRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ error: "Route not found" });

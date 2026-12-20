@@ -3,11 +3,16 @@ const prisma = require("../lib/prisma");
 const { requireAuth, optionalAuth } = require("../middleware/auth");
 const { calculateFareBreakdown, generateOrderCode } = require("../utils/pricing");
 const { sendPushToUser } = require("../utils/fcmPush");
+const {
+  calculateCommissionSplit,
+  dispatchOrderToNearbyRiders,
+} = require("../utils/riderDispatch");
 
 const router = express.Router();
 
 const ALLOWED_BOOKABLE_SERVICES = ["BIKE_DELIVERY", "AUTO_DELIVERY"];
 const TERMINAL_STATUSES = ["DELIVERED", "CANCELLED"];
+const isAutoAssignDemoEnabled = () => process.env.AUTO_ASSIGN_DEMO_RIDER === "true";
 
 async function validateCouponForUser(couponCode, userId, baseFare) {
   if (!couponCode) return { coupon: null, error: null };
@@ -151,12 +156,15 @@ router.post("/", requireAuth, async (req, res, next) => {
       return res.status(400).json({ error: couponError });
     }
 
+    const shouldAutoAssign = isAutoAssignDemoEnabled();
     const [service, availableRider] = await Promise.all([
       prisma.service.findUnique({ where: { type: serviceType } }),
-      prisma.rider.findFirst({
-        where: { serviceType, isAvailable: true, isVerified: true },
-        orderBy: { rating: "desc" },
-      }),
+      shouldAutoAssign
+        ? prisma.rider.findFirst({
+            where: { serviceType, isAvailable: true, isVerified: true, activeOrderId: null },
+            orderBy: { rating: "desc" },
+          })
+        : Promise.resolve(null),
     ]);
 
     const fare = await calculateFareBreakdown({
@@ -165,6 +173,7 @@ router.post("/", requireAuth, async (req, res, next) => {
       distanceKm,
       discountAmount: coupon?.discountAmount || 0,
     });
+    const commissionSplit = calculateCommissionSplit(fare.fareAmount);
 
     const initialStatus = availableRider ? "RIDER_ASSIGNED" : "BOOKING_CONFIRMED";
     const orderCode = generateOrderCode();
@@ -234,11 +243,14 @@ router.post("/", requireAuth, async (req, res, next) => {
           ratePerKm: fare.ratePerKm,
           discountAmount: fare.discountAmount,
           fareAmount: fare.fareAmount,
+          platformCommission: commissionSplit.platformCommission,
+          riderEarning: commissionSplit.riderEarning,
           walletUsed,
           riderPayableAmount,
           paymentMethod: effectivePaymentMethod,
           paymentStatus: isFullyPaidByWallet ? "PAID" : "PENDING",
           status: initialStatus,
+          assignedAt: availableRider ? new Date() : null,
           etaLabel: fare.etaLabel,
           statusLogs: {
             create: [
@@ -301,6 +313,13 @@ router.post("/", requireAuth, async (req, res, next) => {
       data: { orderCode: order.orderCode, status: order.status },
     }).catch(() => {});
 
+    // Trigger real nearby-rider dispatch when demo auto-assign is disabled
+    if (!order.riderId && order.status === "BOOKING_CONFIRMED") {
+      dispatchOrderToNearbyRiders(order).catch((err) =>
+        console.warn("[BKS DISPATCH TRIGGER]", err.message)
+      );
+    }
+
     return res.status(201).json({ order });
   } catch (err) {
     if (err.statusCode) {
@@ -337,10 +356,17 @@ router.get("/:orderCode", requireAuth, async (req, res, next) => {
   }
 });
 
-// PATCH /api/orders/:orderCode/status
+// PATCH /api/orders/:orderCode/status — Customer can ONLY cancel; delivery states belong to Rider API
 router.patch("/:orderCode/status", requireAuth, async (req, res, next) => {
   try {
     const { status, note } = req.body;
+    const normalizedStatus = String(status || "").trim().toUpperCase();
+    if (normalizedStatus !== "CANCELLED") {
+      return res.status(403).json({
+        error: "Customers can only cancel orders. Delivery statuses are updated by the assigned Rider.",
+      });
+    }
+
     const existing = await prisma.order.findFirst({
       where: { orderCode: req.params.orderCode, userId: req.auth.sub },
     });
@@ -353,13 +379,6 @@ router.patch("/:orderCode/status", requireAuth, async (req, res, next) => {
     }
 
     const etaByStatus = {
-      BOOKING_CONFIRMED: "Assigning rider...",
-      RIDER_ASSIGNED: "18 mins away",
-      RIDER_REACHED_PICKUP: "At pickup location",
-      PARCEL_PICKED_UP: "14 mins to destination",
-      IN_TRANSIT: "8 mins away",
-      NEAR_DESTINATION: "2 mins away",
-      DELIVERED: "Delivered",
       CANCELLED: "Cancelled",
     };
 
@@ -367,28 +386,33 @@ router.patch("/:orderCode/status", requireAuth, async (req, res, next) => {
       const nextOrder = await tx.order.update({
         where: { id: existing.id },
         data: {
-          status,
-          etaLabel: etaByStatus[status] || existing.etaLabel,
-          ...(status === "DELIVERED" ? { paymentStatus: "PAID" } : {}),
-          ...(status === "CANCELLED" ? { cancellationNote: note || "Cancelled by user" } : {}),
+          status: "CANCELLED",
+          etaLabel: "Cancelled",
+          cancellationNote: note || "Cancelled by user",
           statusLogs: {
             create: {
-              status,
-              note: note || `Status updated to ${status}`,
+              status: "CANCELLED",
+              note: note || "Cancelled by user",
             },
           },
         },
         include: { rider: true, statusLogs: { orderBy: { recordedAt: "asc" } } },
       });
 
-      if (status === "DELIVERED") {
-        await tx.paymentTransaction.updateMany({
-          where: { orderId: existing.id, status: "PENDING" },
-          data: { status: "PAID", paidAt: new Date() },
-        });
+      if (existing.riderId) {
+        const assignedRider = await tx.rider.findUnique({ where: { id: existing.riderId } });
+        if (assignedRider && assignedRider.activeOrderId === existing.id) {
+          await tx.rider.update({
+            where: { id: assignedRider.id },
+            data: {
+              activeOrderId: null,
+              isAvailable: Boolean(assignedRider.isOnline),
+            },
+          });
+        }
       }
 
-      if (status === "CANCELLED" && existing.walletUsed > 0) {
+      if (existing.walletUsed > 0) {
         const wallet = await tx.wallet.findUnique({ where: { userId: req.auth.sub } });
         if (wallet) {
           const refundedBalance = wallet.balance + existing.walletUsed;
@@ -412,8 +436,8 @@ router.patch("/:orderCode/status", requireAuth, async (req, res, next) => {
       await tx.notification.create({
         data: {
           userId: req.auth.sub,
-          title: `Order #${existing.orderCode} Update`,
-          message: etaByStatus[status] || `Status updated to ${status}`,
+          title: `Order #${existing.orderCode} Cancelled`,
+          message: "Your order has been cancelled.",
           isUnread: true,
         },
       });
@@ -423,8 +447,8 @@ router.patch("/:orderCode/status", requireAuth, async (req, res, next) => {
 
     sendPushToUser(req.auth.sub, {
       title: `Order #${existing.orderCode} Update`,
-      body: etaByStatus[status] || `Status updated to ${status}`,
-      data: { orderCode: existing.orderCode, status },
+      body: etaByStatus.CANCELLED,
+      data: { orderCode: existing.orderCode, status: "CANCELLED" },
     }).catch(() => {});
 
     return res.json({ order: updated });

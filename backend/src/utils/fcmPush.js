@@ -100,4 +100,56 @@ async function sendPushToUser(userId, { title, body, data = {} }) {
   }
 }
 
-module.exports = { sendPushToUser };
+async function sendPushToRider(
+  riderId,
+  { title, body, data = {}, channelId = "bks_rider_general", highPriority = true }
+) {
+  try {
+    const rider = await prisma.rider.findUnique({
+      where: { id: riderId },
+      select: { fcmToken: true, pushNotificationsEnabled: true },
+    });
+
+    if (!rider || !rider.pushNotificationsEnabled || !rider.fcmToken) {
+      return { sent: false, reason: "Rider has no active FCM token or disabled alerts" };
+    }
+
+    const messaging = getFirebaseMessaging();
+    if (!messaging) {
+      console.log(`[BKS RIDER FCM SKIPPED] (${firebaseUnavailableReason}) -> ${title}`);
+      return { sent: false, reason: firebaseUnavailableReason };
+    }
+
+    const stringData = Object.fromEntries(
+      Object.entries(data).map(([k, v]) => [String(k), String(v ?? "")])
+    );
+
+    const messageId = await messaging.send({
+      token: rider.fcmToken,
+      notification: {
+        title: String(title || "BKS Rider"),
+        body: String(body || ""),
+      },
+      data: stringData,
+      android: {
+        priority: highPriority ? "high" : "normal",
+        notification: {
+          channelId,
+        },
+      },
+    });
+
+    console.log(`[BKS RIDER FCM SENT] ${title} -> ${messageId}`);
+    return { sent: true, messageId };
+  } catch (err) {
+    console.error("[BKS RIDER FCM ERROR]", err.message);
+    if (err.code === "messaging/registration-token-not-registered") {
+      await prisma.rider
+        .update({ where: { id: riderId }, data: { fcmToken: null } })
+        .catch(() => {});
+    }
+    return { sent: false, reason: err.message };
+  }
+}
+
+module.exports = { sendPushToUser, sendPushToRider };
