@@ -13,7 +13,7 @@ const riderRoutes = require("./routes/rider.routes");
 const app = express();
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "6mb" }));
 
 app.get("/health", async (_req, res) => {
   try {

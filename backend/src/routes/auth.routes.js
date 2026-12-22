@@ -1,6 +1,7 @@
 const express = require("express");
 const prisma = require("../lib/prisma");
 const { signAuthToken, requireAuth } = require("../middleware/auth");
+const { otpSendLimiter, otpVerifyLimiter } = require("../middleware/rateLimit");
 const { normalizePhone } = require("../utils/pricing");
 const { sendEmailOtp, isEmailTransportConfigured } = require("../utils/mailer");
 const {
@@ -19,7 +20,7 @@ const isDemoOtpEnabled = () =>
   process.env.ALLOW_DEMO_OTP === "true" || process.env.NODE_ENV !== "production";
 
 // POST /api/auth/send-otp — Email OTP primary (with backward-compatible phone fallback)
-router.post("/send-otp", async (req, res, next) => {
+router.post("/send-otp", otpSendLimiter, async (req, res, next) => {
   try {
     const rawEmail = String(req.body.email || "").trim();
     const rawPhone = String(req.body.phone || "").trim();
@@ -111,7 +112,7 @@ router.post("/send-otp", async (req, res, next) => {
 });
 
 // POST /api/auth/verify-otp
-router.post("/verify-otp", async (req, res, next) => {
+router.post("/verify-otp", otpVerifyLimiter, async (req, res, next) => {
   try {
     const email = String(req.body.email || "").trim().toLowerCase();
     const rawPhone = String(req.body.phone || "").trim();

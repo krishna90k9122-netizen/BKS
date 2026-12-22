@@ -330,6 +330,39 @@ async function assignWaitingOrdersToRider(rider, { offerTtlSec = DEFAULT_OFFER_T
   return created;
 }
 
+/**
+ * Periodic sweep: expires timed-out 45s offers and immediately re-offers any
+ * still-unassigned BOOKING_CONFIRMED orders to the next nearest eligible rider.
+ */
+async function redispatchExpiredOrders() {
+  const expired = await expireStaleDispatchAttempts();
+  const unassigned = await prisma.order.findMany({
+    where: {
+      riderId: null,
+      status: "BOOKING_CONFIRMED",
+    },
+    orderBy: { createdAt: "asc" },
+    take: 15,
+  });
+
+  let redispatched = 0;
+  for (const order of unassigned) {
+    const activeOfferCount = await prisma.orderDispatchAttempt.count({
+      where: {
+        orderId: order.id,
+        status: "OFFERED",
+        expiresAt: { gt: new Date() },
+      },
+    });
+    if (activeOfferCount > 0) continue;
+
+    const result = await dispatchOrderToNearbyRiders(order);
+    if (result.offered) redispatched++;
+  }
+
+  return { expiredCount: expired.count || 0, redispatched };
+}
+
 module.exports = {
   haversineKm,
   calculateCommissionSplit,
@@ -339,4 +372,5 @@ module.exports = {
   expireStaleDispatchAttempts,
   dispatchOrderToNearbyRiders,
   assignWaitingOrdersToRider,
+  redispatchExpiredOrders,
 };

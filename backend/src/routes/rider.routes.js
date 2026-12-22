@@ -1,6 +1,7 @@
 const express = require("express");
 const prisma = require("../lib/prisma");
 const { signRiderToken, requireRiderAuth } = require("../middleware/auth");
+const { otpSendLimiter, otpVerifyLimiter } = require("../middleware/rateLimit");
 const { normalizePhone } = require("../utils/pricing");
 const { sendEmailOtp, isEmailTransportConfigured } = require("../utils/mailer");
 const { sendPushToUser } = require("../utils/fcmPush");
@@ -44,7 +45,7 @@ const ETA_BY_STATUS = {
 // ---------------- AUTH ----------------
 
 // POST /api/rider/auth/send-otp — Email OTP primary (no SMS cost!)
-router.post("/auth/send-otp", async (req, res, next) => {
+router.post("/auth/send-otp", otpSendLimiter, async (req, res, next) => {
   try {
     const rawEmail = String(req.body.email || "").trim();
     const rawPhone = String(req.body.phone || "").trim();
@@ -131,7 +132,7 @@ router.post("/auth/send-otp", async (req, res, next) => {
 });
 
 // POST /api/rider/auth/verify-otp — Email OTP primary (with backward-compatible phone fallback)
-router.post("/auth/verify-otp", async (req, res, next) => {
+router.post("/auth/verify-otp", otpVerifyLimiter, async (req, res, next) => {
   try {
     const rawEmail = String(req.body.email || "").trim().toLowerCase();
     const rawPhone = String(req.body.phone || "").trim();
@@ -543,6 +544,197 @@ router.get("/orders/active", requireRiderAuth, async (req, res, next) => {
       order: order
         ? serializeRiderOrder(order, req.rider.currentLat, req.rider.currentLng, 0)
         : null,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// GET /api/rider/orders/history — Completed & Cancelled trips (NO deliveryPin!)
+router.get("/orders/history", requireRiderAuth, async (req, res, next) => {
+  try {
+    const orders = await prisma.order.findMany({
+      where: {
+        riderId: req.rider.id,
+        status: { in: ["DELIVERED", "CANCELLED"] },
+      },
+      include: {
+        user: { select: { name: true, phone: true } },
+      },
+      orderBy: { updatedAt: "desc" },
+      take: 50,
+    });
+
+    return res.json({
+      success: true,
+      orders: orders.map((o) =>
+        serializeRiderOrder(o, req.rider.currentLat, req.rider.currentLng, 0)
+      ),
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// POST /api/rider/kyc/upload — Upload compressed KYC document image (base64 data URL)
+router.post("/kyc/upload", requireRiderAuth, async (req, res, next) => {
+  try {
+    const docType = String(req.body.docType || "").trim().toLowerCase();
+    const mimeType = String(req.body.mimeType || "image/jpeg").trim().toLowerCase();
+    const rawBase64 = String(req.body.imageBase64 || "").trim();
+
+    const columnByType = {
+      dl: "dlPhotoUrl",
+      rc: "rcPhotoUrl",
+      aadhaar: "aadhaarPhotoUrl",
+      selfie: "selfieUrl",
+    };
+    const field = columnByType[docType];
+    if (!field) {
+      return res.status(400).json({
+        success: false,
+        message: "docType must be one of: dl, rc, aadhaar, selfie",
+      });
+    }
+    if (!["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(mimeType)) {
+      return res.status(400).json({
+        success: false,
+        message: "Only JPEG, PNG, or WebP images are allowed",
+      });
+    }
+    if (!rawBase64 || rawBase64.length > 4_000_000) {
+      return res.status(400).json({
+        success: false,
+        message: "Image data is required and must be under 3 MB",
+      });
+    }
+
+    const cleanBase64 = rawBase64.replace(/^data:image\/[a-z+]+;base64,/i, "");
+    const dataUrl = `data:${mimeType};base64,${cleanBase64}`;
+
+    await prisma.rider.update({
+      where: { id: req.rider.id },
+      data: { [field]: dataUrl },
+    });
+
+    return res.json({
+      success: true,
+      docType,
+      url: dataUrl.slice(0, 64) + "...",
+      message: `${docType.toUpperCase()} document uploaded successfully`,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// POST /api/rider/earnings/payout — Request bank withdrawal from walletBalance
+router.post("/earnings/payout", requireRiderAuth, async (req, res, next) => {
+  try {
+    const amount = Math.floor(Number(req.body.amount || 0));
+    if (!Number.isFinite(amount) || amount < 50) {
+      return res.status(400).json({
+        success: false,
+        message: "Minimum payout request is ₹50",
+      });
+    }
+
+    const result = await prisma.$transaction(async (tx) => {
+      const fresh = await tx.rider.findUnique({ where: { id: req.rider.id } });
+      const available = Number(fresh?.walletBalance || 0);
+      if (amount > available) {
+        return { error: `Insufficient wallet balance (Available: ₹${available})` };
+      }
+
+      const nextBalance = available - amount;
+      const updatedRider = await tx.rider.update({
+        where: { id: req.rider.id },
+        data: { walletBalance: nextBalance },
+      });
+
+      const txn = await tx.riderWalletTransaction.create({
+        data: {
+          riderId: req.rider.id,
+          type: "PAYOUT",
+          amount,
+          balanceAfter: nextBalance,
+          description: `Payout Request • ${fresh?.bankAccountMasked || "Registered Bank"}`,
+        },
+      });
+
+      await tx.riderNotification.create({
+        data: {
+          riderId: req.rider.id,
+          title: `Payout Requested • ₹${amount}`,
+          message: `Withdrawal of ₹${amount} initiated to ${fresh?.bankAccountMasked || "your bank account"}.`,
+          type: "PAYOUT",
+          isUnread: true,
+        },
+      });
+
+      return { rider: updatedRider, txn };
+    });
+
+    if (result.error) {
+      return res.status(400).json({ success: false, message: result.error });
+    }
+
+    return res.json({
+      success: true,
+      message: `Payout request of ₹${amount} submitted`,
+      walletBalance: Number(result.rider.walletBalance),
+      cashInHand: Number(result.rider.cashInHand),
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// POST /api/rider/earnings/settle-cod — Mark COD cash-in-hand settled
+router.post("/earnings/settle-cod", requireRiderAuth, async (req, res, next) => {
+  try {
+    const requested = Math.floor(Number(req.body.amount || 0));
+
+    const result = await prisma.$transaction(async (tx) => {
+      const fresh = await tx.rider.findUnique({ where: { id: req.rider.id } });
+      const currentCod = Number(fresh?.cashInHand || 0);
+      const settleAmount = requested > 0 ? requested : currentCod;
+
+      if (currentCod <= 0) {
+        return { error: "No pending COD cash to settle" };
+      }
+      if (settleAmount <= 0 || settleAmount > currentCod) {
+        return { error: `Enter an amount between ₹1 and ₹${currentCod}` };
+      }
+
+      const nextCod = currentCod - settleAmount;
+      const updatedRider = await tx.rider.update({
+        where: { id: req.rider.id },
+        data: { cashInHand: nextCod },
+      });
+
+      await tx.riderWalletTransaction.create({
+        data: {
+          riderId: req.rider.id,
+          type: "COMMISSION_DEBIT",
+          amount: settleAmount,
+          balanceAfter: Number(fresh?.walletBalance || 0),
+          description: `COD Settled • ₹${settleAmount}`,
+        },
+      });
+
+      return { rider: updatedRider, settleAmount };
+    });
+
+    if (result.error) {
+      return res.status(400).json({ success: false, message: result.error });
+    }
+
+    return res.json({
+      success: true,
+      message: `COD cash of ₹${result.settleAmount} settled`,
+      walletBalance: Number(result.rider.walletBalance),
+      cashInHand: Number(result.rider.cashInHand),
     });
   } catch (err) {
     return next(err);
