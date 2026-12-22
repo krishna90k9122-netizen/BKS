@@ -490,6 +490,9 @@ router.post("/location", requireRiderAuth, async (req, res, next) => {
 // GET /api/rider/orders/offers (NO deliveryPin!)
 router.get("/orders/offers", requireRiderAuth, async (req, res, next) => {
   try {
+    if (!req.rider.isVerified || !req.rider.isOnline) {
+      return res.json({ success: true, offers: [] });
+    }
     await expireStaleDispatchAttempts();
     await assignWaitingOrdersToRider(req.rider);
 
@@ -882,6 +885,9 @@ router.post("/orders/:orderCode/accept", requireRiderAuth, async (req, res, next
 // POST /api/rider/orders/:orderCode/reject
 router.post("/orders/:orderCode/reject", requireRiderAuth, async (req, res, next) => {
   try {
+    if (!req.rider.isVerified) {
+      return res.status(403).json({ success: false, message: "Rider KYC verification required" });
+    }
     const order = await prisma.order.findUnique({
       where: { orderCode: req.params.orderCode },
     });
